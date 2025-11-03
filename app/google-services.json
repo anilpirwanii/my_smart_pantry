@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "320196852101",
+    "project_id": "my-smart-pantry-836b0",
+    "storage_bucket": "my-smart-pantry-836b0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:320196852101:android:ef46f60f8edc7b65e32cec",
+        "android_client_info": {
+          "package_name": "com.example.mysmartpantry"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfcyncbSC40Davqt87HEw5N4YUsUVJrJY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
