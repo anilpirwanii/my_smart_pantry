@@ -15,6 +15,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "320196852101-4ardr3d44r04qtqv5a8bu0sj76dg9au7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mysmartpantry",
+            "certificate_hash": "f581d814735c8191ed777911a0fd8d64829b3ba2"
+          }
+        },
+        {
+          "client_id": "320196852101-9rpqoshm8508jfcj570alahvcnerkkjk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mysmartpantry",
+            "certificate_hash": "ca01cb376b96af94bba1183f47ae4d73e3f25926"
+          }
+        },
+        {
           "client_id": "320196852101-d0q1r6pns4a3snv4hgb1jj6dre9otkid.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
