@@ -25,7 +25,7 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val
-        binding = ActivityLoginBinding.inflate(layoutInflater)
+                binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         firebaseAuth = FirebaseAuth.getInstance()
@@ -96,4 +96,4 @@ class LoginActivity : AppCompatActivity() {
                 }
             }
     }
-   }
+}
