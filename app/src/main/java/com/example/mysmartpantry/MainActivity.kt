@@ -2,9 +2,7 @@ package com.example.mysmartpantry
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
-import com.google.android.material.navigation.NavigationView
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
@@ -15,6 +13,7 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
+import androidx.core.content.ContextCompat
 import com.example.mysmartpantry.databinding.ActivityMainBinding
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
@@ -39,6 +38,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         setSupportActionBar(binding.appBarMain.toolbar)
+        binding.appBarMain.toolbar.setTitleTextColor(ContextCompat.getColor(this, R.color.sp_on_primary))
 
         auth = Firebase.auth
 
