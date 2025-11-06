@@ -42,16 +42,16 @@ Mockup 1: Integrated Pantry View (Room & Firebase DB & Expiration)
 
 This view shows the new modern UI populated with real data from the database, ready to be scanned.
 
-![Pantry View](path/to/your/gif.gif)
+![Pantry View](assets/gif.gif)
 
 Mockup 2: AI Receipt Scanning in Action (Firebase ML Kit)
 
 This screen demonstrates the camera view used for our core ML Kit scanning feature.
 
-![Receipt Scanning](path/to/your/image1.png)
+![Receipt Scanning](assets/image1.png)
 
 Mockup 3: Smart Recipe Suggestions (Gemini API Live)
 
 This view shows the Gemini-generated recipes populated with high-quality images and real-time filters based on user preferences.
 
-![AI Recipes](path/to/your/image2.png)
+![AI Recipes](assets/image2.png)
