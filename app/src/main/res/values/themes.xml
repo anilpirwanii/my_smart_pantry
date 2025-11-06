@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Theme.MySmartPantry" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/sp_primary</item>
         <item name="colorPrimaryVariant">@color/sp_primary_dark</item>
@@ -9,39 +8,7 @@
         <item name="colorSecondaryVariant">@color/sp_secondary_dark</item>
         <item name="colorOnSecondary">@color/sp_on_secondary</item>
 
-        <item name="android:colorBackground">@color/sp_surface</item>
-        <item name="colorSurface">@color/sp_surface</item>
-        <item name="colorOnSurface">@color/sp_on_surface</item>
-
-        <item name="colorAccent">@color/sp_secondary</item>
-
-        <item name="preferenceTheme">@style/ThemeOverlay.MySP.Preference</item>
-
-        <item name="android:statusBarColor">@color/sp_primary_dark</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
     </style>
-
-    <style name="ThemeOverlay.MySP.Preference" parent="PreferenceThemeOverlay">
-        <item name="preferenceCategoryStyle">@style/MySP.PreferenceCategory</item>
-        <item name="preferenceFragmentCompatStyle">@style/MySP.PreferenceFragment</item>
-    </style>
-
-    <style name="MySP.PreferenceCategory" parent="@style/Preference.Category">
-        <item name="android:titleTextAppearance">@style/TextAppearance.MySP.Category</item>
-    </style>
-
-    <style name="TextAppearance.MySP.Category" parent="@style/TextAppearance.MaterialComponents.Subtitle2">
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/sp_secondary</item>
-    </style>
-
-    <style name="MySP.PreferenceFragment" parent="@style/PreferenceFragment.Material">
-        <item name="android:divider">@color/sp_divider</item>
-        <item name="android:dividerHeight">1dp</item>
-    </style>
-
-    <style name="Theme.MySmartPantry.AppBarOverlay"
-        parent="ThemeOverlay.MaterialComponents.Dark.ActionBar" />
-
-    <style name="Theme.MySmartPantry.PopupOverlay"
-        parent="ThemeOverlay.MaterialComponents.Light" />
 </resources>

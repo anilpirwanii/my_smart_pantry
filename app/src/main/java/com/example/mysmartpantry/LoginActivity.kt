@@ -6,7 +6,10 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.launch
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.example.mysmartpantry.data.remote.UserBootstrap
 import com.example.mysmartpantry.databinding.ActivityLoginBinding
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount
@@ -17,6 +20,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
+import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
 
@@ -95,7 +99,14 @@ class LoginActivity : AppCompatActivity() {
                     // Sign in success, update UI
                     Log.d("LoginActivity", "signInWithCredential success")
                     val user = auth.currentUser
-                    goToMainActivity()
+                    lifecycleScope.launch {
+                        try {
+                            UserBootstrap.ensureUserDocument()
+                        } catch (e: Exception) {
+                            Log.w("LoginActivity", "ensureUserDocument failed", e)
+                        }
+                        goToMainActivity()
+                    }
                 } else {
                     // Sign in failed
                     Log.w("LoginActivity", "signInWithCredential failure", task.exception)
