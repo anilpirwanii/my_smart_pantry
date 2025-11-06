@@ -1,7 +1,6 @@
 {
   "project_info": {
     "project_number": "320196852101",
-    "firebase_url": "https://my-smart-pantry-836b0-default-rtdb.firebaseio.com",
     "project_id": "my-smart-pantry-836b0",
     "storage_bucket": "my-smart-pantry-836b0.firebasestorage.app"
   },
@@ -13,44 +12,7 @@
           "package_name": "com.example.mysmartpantry"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "320196852101-4ardr3d44r04qtqv5a8bu0sj76dg9au7.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.mysmartpantry",
-            "certificate_hash": "f581d814735c8191ed777911a0fd8d64829b3ba2"
-          }
-        },
-        {
-          "client_id": "320196852101-9rpqoshm8508jfcj570alahvcnerkkjk.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.mysmartpantry",
-            "certificate_hash": "ca01cb376b96af94bba1183f47ae4d73e3f25926"
-          }
-        },
-        {
-          "client_id": "320196852101-acfuauf5mr5ca1pf5s2r6qo4ffc1r4bo.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.mysmartpantry",
-            "certificate_hash": "d1ce271f5d1fb187baf2163b898ba1e5b5449367"
-          }
-        },
-        {
-          "client_id": "320196852101-d0q1r6pns4a3snv4hgb1jj6dre9otkid.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.example.mysmartpantry",
-            "certificate_hash": "dd05772cb9d9038300e4e1578ae9b780e3b8d12f"
-          }
-        },
-        {
-          "client_id": "320196852101-edlrkehfoqoututru7qhf194gjukgm3o.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
           "current_key": "AIzaSyCfcyncbSC40Davqt87HEw5N4YUsUVJrJY"
@@ -58,12 +20,7 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "320196852101-edlrkehfoqoututru7qhf194gjukgm3o.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
