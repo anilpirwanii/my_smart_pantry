@@ -14,7 +14,6 @@ class MainPagerAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
         budget()
     )
 
-
     override fun getItemCount() = fragments.size
     override fun createFragment(position: Int) = fragments[position]
 }
