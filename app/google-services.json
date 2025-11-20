@@ -31,6 +31,14 @@
           }
         },
         {
+          "client_id": "320196852101-acfuauf5mr5ca1pf5s2r6qo4ffc1r4bo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mysmartpantry",
+            "certificate_hash": "d1ce271f5d1fb187baf2163b898ba1e5b5449367"
+          }
+        },
+        {
           "client_id": "320196852101-d0q1r6pns4a3snv4hgb1jj6dre9otkid.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
