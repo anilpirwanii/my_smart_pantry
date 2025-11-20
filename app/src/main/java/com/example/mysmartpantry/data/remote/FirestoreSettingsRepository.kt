@@ -26,7 +26,16 @@ class FirestoreSettingsRepository(
             val theme = (d["theme"] as? String) ?: "system"
             val sort = (d["sortDefault"] as? String) ?: "expiry"
             val notif = (d["notificationsEnabled"] as? Boolean) ?: true
-            trySend(AppPreferences(units = units, theme = theme, sortDefault = sort, notificationsEnabled = notif))
+            val warnDays = (d["warnDaysBeforeExpiry"] as? Number)?.toInt() ?: 3
+            val lowStock = (d["lowStockThreshold"] as? Number)?.toInt() ?: 1
+            trySend(AppPreferences(
+                units = units,
+                theme = theme,
+                sortDefault = sort,
+                notificationsEnabled = notif,
+                warnDaysBeforeExpiry = warnDays,
+                lowStockThreshold = lowStock
+            ))
         }
         awaitClose { reg.remove() }
     }
@@ -44,7 +53,11 @@ class FirestoreSettingsRepository(
         doc().update(mapOf("notificationsEnabled" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
     }
 
-    // You kept these in the interface; no-ops for now (or remove from the interface)
-    override suspend fun setWarnDays(v: Int) { /* no-op */ }
-    override suspend fun setLowStock(v: Int) { /* no-op */ }
+    override suspend fun setWarnDays(v: Int) {
+        doc().update(mapOf("warnDaysBeforeExpiry" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
+    
+    override suspend fun setLowStock(v: Int) {
+        doc().update(mapOf("lowStockThreshold" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
 }

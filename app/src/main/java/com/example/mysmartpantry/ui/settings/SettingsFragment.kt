@@ -3,10 +3,12 @@ package com.example.mysmartpantry.ui.settings
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.core.graphics.drawable.DrawableCompat
+import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -20,15 +22,20 @@ import kotlinx.coroutines.launch
 
 class SettingsFragment : PreferenceFragmentCompat() {
 
-    private val vm by viewModels<SettingsViewModel> {
+    // Use activityViewModels to share ViewModel with dialog fragment
+    private val vm by activityViewModels<SettingsViewModel> {
         SettingsVmFactory(FirestoreUserRepository(), FirestoreSettingsRepository())
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.prefs_settings, rootKey)
+        
+        // Customize preference appearance
+        customizePreferences()
 
         findPreference<Preference>("open_profile")?.setOnPreferenceClickListener {
-            startActivity(Intent(requireContext(), ProfileActivity::class.java)); true
+            startActivity(Intent(requireContext(), ProfileActivity::class.java))
+            true
         }
 
         findPreference<Preference>("edit_dietary")?.setOnPreferenceClickListener {
@@ -52,14 +59,79 @@ class SettingsFragment : PreferenceFragmentCompat() {
             ?.setOnPreferenceChangeListener { _, v ->
                 vm.setNotif(v as Boolean); true
             }
+        
+        findPreference<EditTextPreference>("warn_days_before_expiry")
+            ?.setOnPreferenceChangeListener { _, v ->
+                try {
+                    val days = (v as String).toInt()
+                    if (days > 0) {
+                        vm.setWarnDays(days)
+                        true
+                    } else {
+                        false
+                    }
+                } catch (e: NumberFormatException) {
+                    false
+                }
+            }
+        
+        findPreference<EditTextPreference>("low_stock_threshold")
+            ?.setOnPreferenceChangeListener { _, v ->
+                try {
+                    val threshold = (v as String).toInt()
+                    if (threshold >= 0) {
+                        vm.setLowStock(threshold)
+                        true
+                    } else {
+                        false
+                    }
+                } catch (e: NumberFormatException) {
+                    false
+                }
+            }
+        
+        findPreference<Preference>("app_version")?.apply {
+            isSelectable = false
+            summary = "My Smart Pantry v1.0"
+        }
+    }
+    
+    private fun customizePreferences() {
+        // Tint all preference icons with primary color
+        val primaryColor = requireContext().getColor(R.color.sp_primary)
+        listOf(
+            findPreference<Preference>("open_profile"),
+            findPreference<Preference>("edit_dietary"),
+            findPreference<ListPreference>("units"),
+            findPreference<ListPreference>("theme"),
+            findPreference<ListPreference>("sort_default"),
+            findPreference<EditTextPreference>("warn_days_before_expiry"),
+            findPreference<EditTextPreference>("low_stock_threshold"),
+            findPreference<SwitchPreferenceCompat>("notifications_enabled"),
+            findPreference<Preference>("app_version")
+        ).forEach { preference ->
+            preference?.icon?.let { icon ->
+                val wrappedIcon = DrawableCompat.wrap(icon.mutate())
+                DrawableCompat.setTint(wrappedIcon, primaryColor)
+                preference.icon = wrappedIcon
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        listView.setBackgroundResource(R.drawable.bg_gradient_teal_orange)
-        listView.setPadding(16.dp, 12.dp, 16.dp, 24.dp)
-        listView.clipToPadding = false
+        // Enhanced styling for the settings list
+        listView?.apply {
+            setBackgroundResource(R.drawable.bg_gradient_teal_orange)
+            setPadding(0, 16.dp, 0, 24.dp)
+            clipToPadding = false
+            // Remove dividers since we're using custom card layouts
+            setDivider(null)
+            setDividerHeight(0)
+            // Add spacing between preference items
+            setPaddingRelative(16.dp, 16.dp, 16.dp, 24.dp)
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -68,8 +140,22 @@ class SettingsFragment : PreferenceFragmentCompat() {
                         findPreference<ListPreference>("units")?.value = p.units
                         findPreference<ListPreference>("theme")?.value = p.theme
                         findPreference<ListPreference>("sort_default")?.value = p.sortDefault
-                        findPreference<SwitchPreferenceCompat>("notifications_enabled")?.isChecked =
-                            p.notificationsEnabled
+                        findPreference<SwitchPreferenceCompat>("notifications_enabled")?.apply {
+                            isChecked = p.notificationsEnabled
+                            summary = if (p.notificationsEnabled) {
+                                "Notifications are enabled"
+                            } else {
+                                "Notifications are disabled"
+                            }
+                        }
+                        findPreference<EditTextPreference>("warn_days_before_expiry")?.text =
+                            p.warnDaysBeforeExpiry.toString()
+                        findPreference<EditTextPreference>("warn_days_before_expiry")?.summary =
+                            "Days before expiry to show warning (current: ${p.warnDaysBeforeExpiry})"
+                        findPreference<EditTextPreference>("low_stock_threshold")?.text =
+                            p.lowStockThreshold.toString()
+                        findPreference<EditTextPreference>("low_stock_threshold")?.summary =
+                            "Minimum quantity before low stock warning (current: ${p.lowStockThreshold})"
 
                         ThemeUtils.apply(p.theme)
                     }
