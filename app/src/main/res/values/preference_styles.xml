@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PreferenceCategory.Custom" parent="Preference.Category">
+        <item name="layout">@layout/preference_category_custom</item>
+    </style>
+
+    <style name="Preference.Custom" parent="Preference">
+        <item name="layout">@layout/preference_item_custom</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+
+    <style name="Preference.SwitchPreference.Custom" parent="Preference.SwitchPreferenceCompat">
+        <item name="layout">@layout/preference_item_custom</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+
+    <style name="Preference.ListPreference.Custom" parent="Preference">
+        <item name="layout">@layout/preference_item_custom</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+
+    <style name="Preference.EditTextPreference.Custom" parent="Preference">
+        <item name="layout">@layout/preference_item_custom</item>
+        <item name="iconSpaceReserved">true</item>
+    </style>
+</resources>
+

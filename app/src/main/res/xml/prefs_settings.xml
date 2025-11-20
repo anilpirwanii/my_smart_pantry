@@ -1,53 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory app:title="Profile" app:iconSpaceReserved="false">
+    <PreferenceCategory
+        app:title="Profile"
+        app:key="category_profile"
+        style="@style/PreferenceCategory.Custom">
         <Preference
             app:key="open_profile"
             app:title="User Profile"
             app:summary="Name, email, age, photo, phone, gender"
-            app:iconSpaceReserved="false"
-            />
+            app:icon="@drawable/ic_profile"
+            style="@style/Preference.Custom" />
         <Preference
             app:key="edit_dietary"
             app:title="Dietary Preferences"
             app:summary="Tap to select (vegetarian, vegan, gluten-free, …)"
-            app:iconSpaceReserved="false" />
+            app:icon="@drawable/ic_dietary"
+            style="@style/Preference.Custom" />
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="App Preferences" app:iconSpaceReserved="false">
+    <PreferenceCategory
+        app:title="App Preferences"
+        app:key="category_app"
+        style="@style/PreferenceCategory.Custom">
         <ListPreference
             app:key="units"
             app:title="Units of Measurement"
+            app:summary="Choose your preferred measurement system"
             app:entries="@array/units_entries"
             app:entryValues="@array/units_values"
             app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false"
-            />
+            app:icon="@drawable/ic_units"
+            style="@style/Preference.ListPreference.Custom" />
         <ListPreference
             app:key="theme"
             app:title="Theme"
+            app:summary="Choose app appearance"
             app:entries="@array/theme_entries"
             app:entryValues="@array/theme_values"
             app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false"
-            />
+            app:icon="@drawable/ic_theme"
+            style="@style/Preference.ListPreference.Custom" />
         <ListPreference
             app:key="sort_default"
             app:title="Default Sort"
+            app:summary="How items are sorted by default"
             app:entries="@array/sort_entries"
             app:entryValues="@array/sort_values"
             app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false"
-            />
+            app:icon="@drawable/ic_sort"
+            style="@style/Preference.ListPreference.Custom" />
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Notifications" app:iconSpaceReserved="false">
+    <PreferenceCategory
+        app:title="Pantry Management"
+        app:key="category_pantry"
+        style="@style/PreferenceCategory.Custom">
+        <EditTextPreference
+            app:key="warn_days_before_expiry"
+            app:title="Expiry Warning Days"
+            app:summary="Days before expiry to show warning (default: 3)"
+            app:dialogTitle="Expiry Warning Days"
+            app:dialogMessage="Enter number of days"
+            app:defaultValue="3"
+            app:icon="@drawable/ic_expiry"
+            style="@style/Preference.EditTextPreference.Custom" />
+        <EditTextPreference
+            app:key="low_stock_threshold"
+            app:title="Low Stock Threshold"
+            app:summary="Minimum quantity before low stock warning (default: 1)"
+            app:dialogTitle="Low Stock Threshold"
+            app:dialogMessage="Enter minimum quantity"
+            app:defaultValue="1"
+            app:icon="@drawable/ic_stock"
+            style="@style/Preference.EditTextPreference.Custom" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="Notifications"
+        app:key="category_notifications"
+        style="@style/PreferenceCategory.Custom">
         <SwitchPreferenceCompat
             app:key="notifications_enabled"
             app:title="Enable Notifications"
-            app:iconSpaceReserved="false"
-            />
+            app:summary="Receive notifications for expiry warnings and low stock"
+            app:icon="@drawable/ic_notifications"
+            style="@style/Preference.SwitchPreference.Custom" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="About"
+        app:key="category_about"
+        style="@style/PreferenceCategory.Custom">
+        <Preference
+            app:key="app_version"
+            app:title="App Version"
+            app:summary="My Smart Pantry v1.0"
+            app:icon="@drawable/ic_info"
+            app:selectable="false"
+            style="@style/Preference.Custom" />
     </PreferenceCategory>
 
 </PreferenceScreen>
