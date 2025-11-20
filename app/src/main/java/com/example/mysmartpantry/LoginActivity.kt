@@ -51,12 +51,11 @@ class LoginActivity : AppCompatActivity() {
                             } catch (e: Exception) {
                                 Log.w("LoginActivity", "ensureUserDocument failed", e)
                             }
+                            goToMainActivity()
                         }
-                        val intent = Intent(this, MainActivity::class.java)
-                        startActivity(intent)
-                        finish()
                     }
                     else {
+                        Log.w("LoginActivity", "Email/password login failed", task.exception)
                         Toast.makeText(this, "Login Failed", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -95,6 +94,8 @@ class LoginActivity : AppCompatActivity() {
         firebaseAuth.signInWithCredential(credential)
             .addOnCompleteListener(this) { task ->
                 if (task.isSuccessful) {
+                    // Sign in success, update UI
+                    Log.d("LoginActivity", "signInWithCredential success")
                     Toast.makeText(this, "Google Login Successful", Toast.LENGTH_SHORT).show()
                     lifecycleScope.launch {
                         try {
@@ -102,14 +103,18 @@ class LoginActivity : AppCompatActivity() {
                         } catch (e: Exception) {
                             Log.w("LoginActivity", "ensureUserDocument failed", e)
                         }
+                        goToMainActivity()
                     }
-                    startActivity(Intent(this, MainActivity::class.java))
-                    finish()
-                    // Sign in success, update UI
-                    Log.d("LoginActivity", "signInWithCredential success")
                 } else {
+                    Log.w("LoginActivity", "signInWithCredential failure", task.exception)
                     Toast.makeText(this, "Google Login Failed", Toast.LENGTH_SHORT).show()
                 }
             }
+    }
+    
+    private fun goToMainActivity() {
+        val intent = Intent(this, MainActivity::class.java)
+        startActivity(intent)
+        finish()
     }
 }
