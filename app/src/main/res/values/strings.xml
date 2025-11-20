@@ -3,17 +3,17 @@
     <string name="app_name">My Smart Pantry</string>
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="preference_icon">Preference icon</string>
-    
+
     <!-- Navigation header strings -->
     <string name="nav_header_desc">Navigation header</string>
     <string name="nav_header_title">My Smart Pantry</string>
     <string name="nav_header_subtitle">Smart pantry management</string>
-    
+
     <!-- Menu strings -->
     <string name="menu_home">Home</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_stores">Stores</string>
-    
+
     <!-- Login/Signup strings -->
     <string name="title_activity_login">LoginActivity</string>
     <string name="prompt_email">Email</string>
@@ -24,7 +24,7 @@
     <string name="invalid_username">Not a valid username</string>
     <string name="invalid_password">Password must be >5 characters</string>
     <string name="login_failed">"Login failed"</string>
-    
+
     <!-- Firebase -->
     <string name="default_web_client_id">320196852101-edlrkehfoqoututru7qhf194gjukgm3o.apps.googleusercontent.com</string>
 </resources>
