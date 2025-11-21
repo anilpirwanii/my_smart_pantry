@@ -16,10 +16,14 @@
 
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
-        android:layout_width="wrap_content"
+        android:layout_width="280dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:fitsSystemWindows="true"
+        android:background="@color/sp_surface"
         app:headerLayout="@layout/nav_header_main"
+        app:itemIconTint="@color/sp_primary"
+        app:itemTextColor="@color/sp_on_surface"
+        app:itemRippleColor="@color/sp_primary"
         app:menu="@menu/activity_main_drawer" />
 </androidx.drawerlayout.widget.DrawerLayout>
