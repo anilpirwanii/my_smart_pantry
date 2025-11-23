@@ -1,61 +1,101 @@
 package com.example.mysmartpantry
 
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import com.example.mysmartpantry.database.PantryItem
+import com.example.mysmartpantry.databinding.ActivityPantryItemBinding
+import com.example.mysmartpantry.viewmodel.PantryViewModel
+import com.example.mysmartpantry.viewmodel.PantryViewModelFactory
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class ManualEntryActivity : AppCompatActivity() {
 
-    // Declare EditTexts and Button
-    private lateinit var etItemName: EditText
-    private lateinit var etExpiryDate: EditText
-    private lateinit var etPrice: EditText
-    private lateinit var etCount: EditText
-    private lateinit var etWeight: EditText
-    private lateinit var etCategory: EditText
-    private lateinit var etBrand: EditText
-    private lateinit var etBarcode: EditText
-    private lateinit var btnSaveItem: Button
-    private lateinit var btnCancelItem: Button
-    private lateinit var btnScanBarcode: Button
+    // Binding matches your XML file name: activity_pantry_item.xml -> ActivityPantryItemBinding
+    private lateinit var binding: ActivityPantryItemBinding
+
+    private val pantryViewModel: PantryViewModel by viewModels {
+        PantryViewModelFactory((application as PantryApplication).repository)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Set the layout
-        setContentView(R.layout.activity_pantry_item)
+        binding = ActivityPantryItemBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        // Initialize EditTexts
-        etItemName = findViewById(R.id.etItemName)
-        etExpiryDate = findViewById(R.id.etExpiryDate)
-        etPrice = findViewById(R.id.etPrice)
-        etCount = findViewById(R.id.etCount)
-        etWeight = findViewById(R.id.etWeight)
-        etCategory = findViewById(R.id.etCategory)
-        etBrand = findViewById(R.id.etBrand)
-        etBarcode = findViewById(R.id.etBarcode)
+        // Set up Toolbar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Add New Item"
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        btnSaveItem = findViewById(R.id.btnSaveItem)
-        btnCancelItem = findViewById(R.id.btnCancelItem)
-        btnScanBarcode = findViewById(R.id.btnScanBarcode)
-
-        // Save button click listener
-        btnSaveItem.setOnClickListener {
-            finish()
-
+        // Handle Save Button
+        binding.btnSaveItem.setOnClickListener {
+            saveItem()
         }
 
-        // Scan Barcode button click listener
-        btnScanBarcode.setOnClickListener {
-            // TODO: Implement barcode scanner
-            Toast.makeText(this, "Scan barcode clicked", Toast.LENGTH_SHORT).show()
-        }
-        btnCancelItem.setOnClickListener {
-            // Close the activity without saving
-            Toast.makeText(this, "Cancelled", Toast.LENGTH_SHORT).show()
+        // Handle Cancel Button
+        binding.btnCancelItem.setOnClickListener {
             finish()
         }
 
+        // Handle Scan Button (Placeholder for now)
+        binding.btnScanBarcode.setOnClickListener {
+            Toast.makeText(this, "Scanner coming in S&T 2!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun saveItem() {
+        val name = binding.etItemName.text.toString()
+
+        // Basic validation
+        if (name.isBlank()) {
+            binding.etItemName.error = "Item name is required"
+            return
+        }
+
+        // Helper function to parse numbers safely (defaults to 0 if empty)
+        val price = binding.etPrice.text.toString().toDoubleOrNull() ?: 0.0
+        val count = binding.etCount.text.toString().toIntOrNull() ?: 1
+
+        // Helper function to parse dates safely
+        val purchaseDate = parseDateToLong(binding.etPurchaseDate.text.toString())
+        val expiryDate = parseDateToLong(binding.etExpiryDate.text.toString())
+
+        // Create the PantryItem object
+        val item = PantryItem(
+            name = name,
+            purchaseDate = purchaseDate,
+            expirationDate = expiryDate,
+            barcode = binding.etBarcode.text.toString(),
+            price = price,
+            quantity = count,
+            category = binding.etCategory.text.toString(),
+            brand = binding.etBrand.text.toString(),
+            weight = binding.etWeight.text.toString(),
+            notes = binding.etNote.text.toString()
+        )
+
+        // Save to Database
+        pantryViewModel.insert(item)
+
+        Toast.makeText(this, "Saved ${item.name}!", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    // Helper to convert "DD/MM/YYYY" string to a timestamp
+    private fun parseDateToLong(dateString: String): Long {
+        return try {
+            val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            format.parse(dateString)?.time ?: System.currentTimeMillis()
+        } catch (e: Exception) {
+            System.currentTimeMillis() // Default to "now" if format is wrong
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
     }
 }
