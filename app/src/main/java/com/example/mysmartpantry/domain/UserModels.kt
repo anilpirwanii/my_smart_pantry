@@ -1,5 +1,7 @@
 package com.example.mysmartpantry.domain
 
+import com.google.firebase.Timestamp
+
 data class DietaryPrefs(
     val vegetarian: Boolean = false,
     val vegan: Boolean = false,
@@ -22,5 +24,6 @@ data class UserProfile(
     val gender: String = "",
     val photoUrl: String = "",
     val dietary: DietaryPrefs = DietaryPrefs(),
-    val domainPrefs: DomainPrefs = DomainPrefs()
+    val domainPrefs: DomainPrefs = DomainPrefs(),
+    val budgetLimit: Double = 0.0,
 )
