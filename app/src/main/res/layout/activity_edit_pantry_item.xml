@@ -1,10 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    tools:context=".ManualEntryActivity">
+    android:fitsSystemWindows="true"
+    tools:context=".ui.main.pantry.EditPantryItemActivity">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/appBarLayout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="?attr/colorPrimary"
+            app:title="@string/app_name"
+            app:titleTextColor="?attr/colorOnPrimary"
+            app:navigationIconTint="?attr/colorOnPrimary"
+            app:popupTheme="@style/ThemeOverlay.MaterialComponents">
+
+            <!-- 🔹 Text button on the right side of the toolbar -->
+            <Button
+                android:id="@+id/btnDelete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:text="Delete"
+                android:textSize="17sp"
+                android:textAllCaps="false"
+                android:background="@android:color/transparent"
+                android:paddingHorizontal="16dp"
+                android:textColor="?attr/colorOnPrimary"/>
+        </androidx.appcompat.widget.Toolbar>
+    </com.google.android.material.appbar.AppBarLayout>
 
     <!-- Scrollable form -->
     <ScrollView
@@ -12,26 +47,40 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:padding="16dp"
-        android:paddingTop="25dp"
         android:fillViewport="true"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/appBarLayout"
         app:layout_constraintBottom_toTopOf="@id/bottom_buttons_layout"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="85dp">
+        app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- ✅ Single direct child of ScrollView -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
+
+            <!-- Barcode -->
+            <TextView
+                android:text="Barcode"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <EditText
+                android:id="@+id/etBarcode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Scan or enter barcode"/>
 
             <!-- Item Name -->
             <TextView
                 android:text="Item Name"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etItemName"
                 android:layout_width="match_parent"
@@ -43,8 +92,9 @@
                 android:text="Purchase Date"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etPurchaseDate"
                 android:layout_width="match_parent"
@@ -57,8 +107,9 @@
                 android:text="Expiry Date"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etExpiryDate"
                 android:layout_width="match_parent"
@@ -66,54 +117,29 @@
                 android:hint="DD/MM/YYYY"
                 android:inputType="date"/>
 
-            <!-- Barcode -->
-            <TextView
-                android:text="Barcode"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <EditText
-                    android:id="@+id/etBarcode"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:hint="Scan or enter barcode"/>
-
-                <Button
-                    android:id="@+id/btnScanBarcode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Scan"
-                    android:layout_marginStart="8dp"/>
-            </LinearLayout>
-
             <!-- Price -->
             <TextView
                 android:text="Price"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etPrice"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="Enter price"
-                android:inputType="numberDecimal"/>
+                android:inputType="numberDecimal" />
 
             <!-- Count -->
             <TextView
                 android:text="Count"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etCount"
                 android:layout_width="match_parent"
@@ -126,8 +152,9 @@
                 android:text="Category"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etCategory"
                 android:layout_width="match_parent"
@@ -139,8 +166,9 @@
                 android:text="Brand"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etBrand"
                 android:layout_width="match_parent"
@@ -152,8 +180,9 @@
                 android:text="Weight"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etWeight"
                 android:layout_width="match_parent"
@@ -165,8 +194,9 @@
                 android:text="Note"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etNote"
                 android:layout_width="match_parent"
