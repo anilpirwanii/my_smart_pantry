@@ -13,6 +13,7 @@ import com.example.mysmartpantry.databinding.FragmentBudgetBinding
 
 class BudgetFragment : Fragment() {
 
+    private var _binding: FragmentBudgetBinding? = null
     private val binding get() = _binding!!
 
     private val viewModel: BudgetViewModel by viewModels {
