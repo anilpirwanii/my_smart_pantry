@@ -11,6 +11,10 @@ val localProperties: Properties by lazy {
         load(project.rootProject.file("local.properties").inputStream())
     }
 }
+val VERYFI_CLIENT_ID: String by project
+val VERYFI_CLIENT_SECRET: String by project
+val VERYFI_USERNAME: String by project
+val VERYFI_API_KEY: String by project
 android {
     namespace = "com.example.mysmartpantry"
     compileSdk = 36
@@ -27,6 +31,10 @@ android {
             "GEMINI_API_KEY",
             "\"${localProperties.getProperty("GEMINI_API_KEY")}\""
         )
+        buildConfigField("String", "VERYFI_CLIENT_ID", "\"$VERYFI_CLIENT_ID\"")
+        buildConfigField("String", "VERYFI_CLIENT_SECRET", "\"$VERYFI_CLIENT_SECRET\"")
+        buildConfigField("String", "VERYFI_USERNAME", "\"$VERYFI_USERNAME\"")
+        buildConfigField("String", "VERYFI_API_KEY", "\"$VERYFI_API_KEY\"")
     }
     buildTypes {
         release {
@@ -102,10 +110,20 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:${camerax_version}")
     implementation("androidx.camera:camera-view:${camerax_version}")
     implementation("androidx.camera:camera-extensions:${camerax_version}")
-    
+
     // Guava for ListenableFuture (required by CameraX)
     implementation("com.google.guava:guava:31.1-android")
-    
+
     // ML Kit Barcode Scanning
     implementation("com.google.mlkit:barcode-scanning:17.2.0")
+
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+
+    //
+    implementation("com.veryfi:veryfi-android:1.0.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
 }

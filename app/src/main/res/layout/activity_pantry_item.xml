@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     tools:context=".ManualEntryActivity">
 
+
     <com.google.android.material.appbar.AppBarLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:id="@+id/appBarLayout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -30,65 +35,24 @@
         android:padding="16dp"
         android:paddingTop="25dp"
         android:fillViewport="true"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/appBarLayout"
         app:layout_constraintBottom_toTopOf="@id/bottom_buttons_layout"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="75dp">
+        app:layout_constraintEnd_toEndOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Item Name -->
-            <TextView
-                android:text="Item Name"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
-            <EditText
-                android:id="@+id/etItemName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Enter item name"/>
-
-            <!-- Purchase Date -->
-            <TextView
-                android:text="Purchase Date"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
-            <EditText
-                android:id="@+id/etPurchaseDate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="DD/MM/YYYY"
-                android:inputType="date"/>
-
-            <!-- Expiry Date -->
-            <TextView
-                android:text="Expiry Date"
-                android:textStyle="bold"
-                android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
-            <EditText
-                android:id="@+id/etExpiryDate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="DD/MM/YYYY"
-                android:inputType="date"/>
-
             <!-- Barcode -->
             <TextView
                 android:text="Barcode"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -109,27 +73,81 @@
                     android:layout_marginStart="8dp"/>
             </LinearLayout>
 
+<!--            &lt;!&ndash; Camera preview &ndash;&gt;-->
+<!--            <ImageView-->
+<!--                android:id="@+id/previewView"-->
+<!--                android:layout_width="match_parent"-->
+<!--                android:layout_height="100dp"-->
+<!--                android:layout_marginTop="12dp"-->
+<!--                android:background="#000000" />-->
+
+            <!-- Item Name -->
+            <TextView
+                android:text="Item Name"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <EditText
+                android:id="@+id/etItemName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Enter item name"/>
+
+            <!-- Purchase Date -->
+            <TextView
+                android:text="Purchase Date"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <EditText
+                android:id="@+id/etPurchaseDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="DD/MM/YYYY"
+                android:inputType="date"/>
+
+            <!-- Expiry Date -->
+            <TextView
+                android:text="Expiry Date"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <EditText
+                android:id="@+id/etExpiryDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="DD/MM/YYYY"
+                android:inputType="date"/>
+
             <!-- Price -->
             <TextView
                 android:text="Price"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
+            <!-- Count -->
             <EditText
                 android:id="@+id/etPrice"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="Enter price"
-                android:inputType="numberDecimal"/>
+                android:inputType="numberDecimal" />
 
-            <!-- Count -->
             <TextView
                 android:text="Count"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etCount"
                 android:layout_width="match_parent"
@@ -142,8 +160,9 @@
                 android:text="Category"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etCategory"
                 android:layout_width="match_parent"
@@ -155,8 +174,9 @@
                 android:text="Brand"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etBrand"
                 android:layout_width="match_parent"
@@ -168,8 +188,9 @@
                 android:text="Weight"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etWeight"
                 android:layout_width="match_parent"
@@ -181,8 +202,9 @@
                 android:text="Note"
                 android:textStyle="bold"
                 android:layout_marginTop="8dp"
-                android:layout_height="wrap_content"
-                android:layout_width="match_parent"/>
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"/>
+
             <EditText
                 android:id="@+id/etNote"
                 android:layout_width="match_parent"

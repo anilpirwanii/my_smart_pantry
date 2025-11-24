@@ -15,8 +15,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.mysmartpantry.EditPantryItemActivity
-import com.example.mysmartpantry.ManualEntryActivity
 import com.example.mysmartpantry.PantryApplication
 import com.example.mysmartpantry.R
 import com.example.mysmartpantry.databinding.FragmentPantryBinding
@@ -64,8 +62,8 @@ class PantryFragment : Fragment() {
         }
 
         binding.scanBtn.setOnClickListener {
-            Toast.makeText(context, "Scanner coming soon!", Toast.LENGTH_SHORT).show()
-        }
+            val intent = Intent(requireContext(), ReceiptScanActivity::class.java)
+            startActivity(intent)        }
 
         val menuHost: MenuHost = requireActivity()
         menuHost.addMenuProvider(object : MenuProvider {
