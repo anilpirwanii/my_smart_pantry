@@ -24,6 +24,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import androidx.appcompat.app.AlertDialog
+
 
 
 class RecipesFragment : Fragment(R.layout.fragment_recipes) {
@@ -32,6 +34,8 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
     private lateinit var adapter: RecipesAdapter
     private lateinit var progressBar: ProgressBar
     private lateinit var btnGenerate: Button
+    private lateinit var btnSelectIngredients: Button
+
 
     // 🚀 Pull LIVE dietary preferences from Firestore (same ViewModel used in Settings)
     private val settingsVm by activityViewModels<SettingsViewModel> {
@@ -43,16 +47,31 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
         progressBar = view.findViewById(R.id.progressBar)
         btnGenerate = view.findViewById(R.id.btnGenerateRecipes)
 
+        // NEW: find the select ingredients button
+        btnSelectIngredients = view.findViewById(R.id.btnSelectIngredients)
+
         adapter = RecipesAdapter()
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.adapter = adapter
+
+        btnSelectIngredients.setOnClickListener {
+            CoroutineScope(Dispatchers.IO).launch {
+                val db = PantryDatabase.getInstance(requireContext())
+                val allPantryItems = db.pantryDao.getAllPantryItemsOnce()
+
+                withContext(Dispatchers.Main) {
+                    showIngredientSelector(allPantryItems)
+                }
+            }
+        }
 
         btnGenerate.setOnClickListener {
             fetchGeminiRecipes()
         }
     }
 
-    private fun fetchGeminiRecipes() {
+
+    private fun fetchGeminiRecipes(selectedItems: List<PantryItem>? = null) {
         progressBar.visibility = View.VISIBLE
         btnGenerate.isEnabled = false
 
@@ -60,7 +79,7 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
             try {
                 // 1) Read pantry items from Room
                 val db = PantryDatabase.getInstance(requireContext())
-                val pantryItems = db.pantryDao.getAllPantryItemsOnce()
+                val pantryItems = selectedItems ?: db.pantryDao.getAllPantryItemsOnce()
 
                 // 2) Read dietary preferences from Firestore (via SettingsViewModel)
                 val prefs: DietaryPrefs = settingsVm.profile.value.dietary
@@ -245,5 +264,21 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
                 )
             )
         }
+    }
+    private fun showIngredientSelector(allItems: List<PantryItem>) {
+        val ingredientNames = allItems.map { it.name }.toTypedArray()
+        val selected = BooleanArray(allItems.size) { false }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Choose Ingredients")
+            .setMultiChoiceItems(ingredientNames, selected) { _, index: Int, isChecked: Boolean ->
+                selected[index] = isChecked
+            }
+            .setPositiveButton("Confirm") { _, _ ->
+                val chosen = allItems.filterIndexed { index, _ -> selected[index] }
+                fetchGeminiRecipes(chosen)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }
