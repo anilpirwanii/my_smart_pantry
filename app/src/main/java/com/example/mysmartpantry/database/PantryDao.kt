@@ -20,4 +20,7 @@ interface PantryDao {
     // Using Flow allows the UI to automatically update whenever the data changes
     @Query("SELECT * FROM pantry_table ORDER BY expiration_date ASC")
     fun getAllItems(): Flow<List<PantryItem>>
+
+    @Query("SELECT * FROM pantry_table")
+    suspend fun getAllPantryItemsOnce(): List<PantryItem>
 }

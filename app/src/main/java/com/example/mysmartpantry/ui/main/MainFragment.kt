@@ -5,6 +5,7 @@ import android.view.View
 import com.example.mysmartpantry.R
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
+import com.example.mysmartpantry.BuildConfig
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainFragment : Fragment(R.layout.fragment_main) {
@@ -13,7 +14,6 @@ class MainFragment : Fragment(R.layout.fragment_main) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
         viewPager = view.findViewById(R.id.viewPager)
         bottomNav = view.findViewById(R.id.bottomNav)
 
