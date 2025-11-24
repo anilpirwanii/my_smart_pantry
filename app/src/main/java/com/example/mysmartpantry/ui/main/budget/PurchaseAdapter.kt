@@ -33,14 +33,14 @@ class PurchaseAdapter : RecyclerView.Adapter<PurchaseAdapter.PurchaseViewHolder>
 
     class PurchaseViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
-        private val tvStore: TextView = itemView.findViewById(R.id.tvStore)
-        private val tvAmount: TextView = itemView.findViewById(R.id.tvAmount)
-        private val tvCategoryDate: TextView = itemView.findViewById(R.id.tvCategoryDate)
+        private val textStore: TextView = itemView.findViewById(R.id.textStore)
+        private val textAmount: TextView = itemView.findViewById(R.id.textAmount)
+        private val textCategoryDate: TextView = itemView.findViewById(R.id.textCategoryDate)
 
         fun bind(p: Purchase) {
-            tvStore.text = p.store
-            tvAmount.text = "$" + String.format("%.2f", p.amount)
-            tvCategoryDate.text = "${p.category} • ${formatDate(p.date)}"
+            textStore.text = p.store
+            textAmount.text = "$" + String.format("%.2f", p.amount)
+            textCategoryDate.text = "${p.category} • ${formatDate(p.date)}"
         }
 
         private fun formatDate(millis: Long): String {
