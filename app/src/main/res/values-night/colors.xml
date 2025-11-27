@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sp_surface">#121212</color>
+    <color name="sp_on_surface">#FFFFFF</color>
+    
+    <color name="sp_divider">#1FFFFFFF</color>
+    <color name="sp_summary">#B3FFFFFF</color>
+</resources>
+
+
+
+
+
