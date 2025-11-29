@@ -4,6 +4,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.R
 
@@ -13,15 +15,7 @@ data class RecipeItem(
     val instructions: String
 )
 
-class RecipesAdapter : RecyclerView.Adapter<RecipesAdapter.ViewHolder>() {
-
-    private val items = mutableListOf<RecipeItem>()
-
-    fun submitList(list: List<RecipeItem>) {
-        items.clear()
-        items.addAll(list)
-        notifyDataSetChanged()
-    }
+class RecipesAdapter : ListAdapter<RecipeItem, RecipesAdapter.ViewHolder>(RecipeComparator()) {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvName: TextView = view.findViewById(R.id.tvRecipeName)
@@ -36,11 +30,19 @@ class RecipesAdapter : RecyclerView.Adapter<RecipesAdapter.ViewHolder>() {
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = items[position]
+        val item = getItem(position)
         holder.tvName.text = item.name
         holder.tvIngredients.text = item.ingredients
         holder.tvInstructions.text = item.instructions
     }
 
-    override fun getItemCount(): Int = items.size
+    class RecipeComparator : DiffUtil.ItemCallback<RecipeItem>() {
+        override fun areItemsTheSame(oldItem: RecipeItem, newItem: RecipeItem): Boolean {
+            return oldItem.name == newItem.name
+        }
+
+        override fun areContentsTheSame(oldItem: RecipeItem, newItem: RecipeItem): Boolean {
+            return oldItem == newItem
+        }
+    }
 }

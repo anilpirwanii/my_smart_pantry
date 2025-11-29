@@ -83,7 +83,7 @@
         <SwitchPreferenceCompat
             app:key="notifications_enabled"
             app:title="Enable Notifications"
-            app:summary="Receive notifications for expiry warnings and low stock"
+            app:summary="Notifications status"
             app:icon="@drawable/ic_notifications"
             style="@style/Preference.SwitchPreference.Custom" />
     </PreferenceCategory>

@@ -8,19 +8,36 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.navigateUp
+import androidx.navigation.ui.onNavDestinationSelected
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
+import com.example.mysmartpantry.data.remote.FirestoreSettingsRepository
+import com.example.mysmartpantry.data.remote.FirestoreUserRepository
 import com.example.mysmartpantry.databinding.ActivityMainBinding
+import com.example.mysmartpantry.ui.settings.ProfileActivity
+import com.example.mysmartpantry.ui.settings.SettingsVmFactory
+import com.example.mysmartpantry.ui.settings.SettingsViewModel
+import com.example.mysmartpantry.utils.ThemeUtils
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.material.navigation.NavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 
 class MainActivity : AppCompatActivity() {
@@ -32,6 +49,9 @@ class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity"
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Apply theme before setContentView
+        applyThemeFromPreferences()
+        
         super.onCreate(savedInstanceState)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -58,7 +78,16 @@ class MainActivity : AppCompatActivity() {
             drawerLayout
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
-        navView.setupWithNavController(navController)
+        
+        // Setup custom navigation item clicks BEFORE setupWithNavController
+        // so we can intercept About while letting Navigation Component handle others
+        setupNavigationView(navView, navController)
+        
+        // Update navigation header with user info
+        updateNavigationHeader(navView)
+        
+        // Ensure NavigationView respects status bar
+        setupNavigationViewInsets(navView)
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -126,5 +155,89 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
             finish()
         }
+    }
+    
+    private fun applyThemeFromPreferences() {
+        // First, apply cached theme immediately for fast startup
+        val cachedTheme = ThemeUtils.getCachedTheme(this)
+        ThemeUtils.apply(cachedTheme, this)
+        
+        // Then, check if user is logged in and update from Firestore
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser != null) {
+            // Load theme from Firestore and apply it synchronously with timeout
+            runBlocking {
+                val theme = withTimeoutOrNull(2000) { // 2 second timeout
+                    try {
+                        val settingsRepo = FirestoreSettingsRepository()
+                        settingsRepo.getThemeOnce()
+                    } catch (e: Exception) {
+                        null
+                    }
+                } ?: cachedTheme // Use cached if timeout or error
+                
+                // Only apply if different from cached
+                if (theme != cachedTheme) {
+                    ThemeUtils.apply(theme, this@MainActivity)
+                }
+            }
+        }
+    }
+    
+    private fun setupNavigationView(navView: NavigationView, navController: NavController) {
+        navView.setNavigationItemSelectedListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.nav_about -> {
+                    showAboutDialog()
+                    binding.drawerLayout.closeDrawers()
+                    true
+                }
+                else -> {
+                    // Use NavigationUI helper to handle navigation properly
+                    val handled = menuItem.onNavDestinationSelected(navController)
+                    if (handled) {
+                        binding.drawerLayout.closeDrawers()
+                    }
+                    handled
+                }
+            }
+        }
+    }
+    
+    private fun updateNavigationHeader(navView: NavigationView) {
+        val headerView = navView.getHeaderView(0)
+
+        val currentUser = auth.currentUser
+
+        // Update email when user profile changes
+        lifecycleScope.launch {
+            val settingsVm = ViewModelProvider(
+                this@MainActivity,
+                SettingsVmFactory(FirestoreUserRepository(), FirestoreSettingsRepository())
+            )[SettingsViewModel::class.java]
+            
+
+        }
+    }
+    
+    private fun setupNavigationViewInsets(navView: NavigationView) {
+        // Apply window insets to NavigationView to respect status bar
+        ViewCompat.setOnApplyWindowInsetsListener(navView) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            // Add padding to the NavigationView's content
+            val headerView = navView.getHeaderView(0)
+            headerView?.updatePadding(top = systemBars.top)
+            // Also add padding to the menu container if possible
+            view.updatePadding(top = systemBars.top)
+            insets
+        }
+    }
+    
+    private fun showAboutDialog() {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("About My Smart Pantry")
+            .setMessage("My Smart Pantry v1.0\n\nA smart pantry management app to help you track your food inventory, manage your budget, and discover recipes based on what you have.")
+            .setPositiveButton("OK", null)
+            .show()
     }
 }

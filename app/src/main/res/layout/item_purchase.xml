@@ -8,6 +8,7 @@
     android:foreground="?attr/selectableItemBackground"
     app:cardElevation="3dp"
     app:cardCornerRadius="14dp"
+    app:cardBackgroundColor="?attr/colorSurface"
     app:strokeWidth="0dp"
     app:cardUseCompatPadding="true"
     app:cardPreventCornerOverlap="true">
@@ -27,6 +28,7 @@
                 android:id="@+id/textStore"
                 android:text="Store Name"
                 android:textStyle="bold"
+                android:textColor="?attr/colorOnSurface"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"/>
@@ -35,6 +37,7 @@
                 android:id="@+id/textAmount"
                 android:text="$0.00"
                 android:textStyle="bold"
+                android:textColor="@color/sp_primary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
         </LinearLayout>
@@ -43,6 +46,7 @@
             android:id="@+id/textCategoryDate"
             android:text="Category • Jan 1"
             android:textSize="12sp"
+            android:textColor="@color/sp_summary"
             android:layout_marginTop="4dp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"/>

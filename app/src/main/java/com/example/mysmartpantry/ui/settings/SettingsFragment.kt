@@ -16,6 +16,7 @@ import androidx.preference.SwitchPreferenceCompat
 import com.example.mysmartpantry.R
 import com.example.mysmartpantry.data.remote.FirestoreSettingsRepository
 import com.example.mysmartpantry.data.remote.FirestoreUserRepository
+import com.example.mysmartpantry.utils.NotificationHelper
 import com.example.mysmartpantry.utils.ThemeUtils
 import com.example.mysmartpantry.utils.dp
 import kotlinx.coroutines.launch
@@ -26,7 +27,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private val vm by activityViewModels<SettingsViewModel> {
         SettingsVmFactory(FirestoreUserRepository(), FirestoreSettingsRepository())
     }
-
+    
+    // Helper function to update notification preference summary
+    private fun updateNotificationSummary(preference: SwitchPreferenceCompat, isEnabled: Boolean) {
+        preference.summary = if (isEnabled) "Notifications are enabled" else "Notifications are disabled"
+    }
+    
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.prefs_settings, rootKey)
         
@@ -49,16 +55,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<ListPreference>("theme")?.setOnPreferenceChangeListener { _, v ->
             vm.setTheme(v as String)
-            ThemeUtils.apply(v)
+            ThemeUtils.apply(v, requireContext())
             true
         }
         findPreference<ListPreference>("sort_default")?.setOnPreferenceChangeListener { _, v ->
             vm.setSort(v as String); true
         }
-        findPreference<SwitchPreferenceCompat>("notifications_enabled")
-            ?.setOnPreferenceChangeListener { _, v ->
-                vm.setNotif(v as Boolean); true
+        findPreference<SwitchPreferenceCompat>("notifications_enabled")?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                val isEnabled = newValue as Boolean
+                // Update summary text immediately
+                updateNotificationSummary(this, isEnabled)
+                // Save to Firebase
+                vm.setNotif(isEnabled)
+                // Update notification channel status
+                NotificationHelper.updateNotificationStatus(requireContext(), isEnabled)
+                true
             }
+        }
         
         findPreference<EditTextPreference>("warn_days_before_expiry")
             ?.setOnPreferenceChangeListener { _, v ->
@@ -118,6 +132,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -140,13 +155,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
                         findPreference<ListPreference>("units")?.value = p.units
                         findPreference<ListPreference>("theme")?.value = p.theme
                         findPreference<ListPreference>("sort_default")?.value = p.sortDefault
+                        // Update notification preference from Firestore
                         findPreference<SwitchPreferenceCompat>("notifications_enabled")?.apply {
-                            isChecked = p.notificationsEnabled
-                            summary = if (p.notificationsEnabled) {
-                                "Notifications are enabled"
-                            } else {
-                                "Notifications are disabled"
+                            if (isChecked != p.notificationsEnabled) {
+                                isChecked = p.notificationsEnabled
                             }
+                            // Update summary text based on current state
+                            updateNotificationSummary(this, p.notificationsEnabled)
                         }
                         findPreference<EditTextPreference>("warn_days_before_expiry")?.text =
                             p.warnDaysBeforeExpiry.toString()
@@ -180,4 +195,5 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
         }
     }
+
 }

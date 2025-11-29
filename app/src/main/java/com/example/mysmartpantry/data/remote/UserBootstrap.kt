@@ -25,6 +25,12 @@ object UserBootstrap {
             domainPrefs = DomainPrefs(units = "metric")
         )
 
+        // Create domainPrefs map with notificationsEnabled
+        val domainPrefs = hashMapOf<String, Any?>(
+            "units" to defaults.domainPrefs.units,
+            "notificationsEnabled" to true
+        )
+
         val data = hashMapOf(
             "displayName" to defaults.displayName,
             "email" to defaults.email,
@@ -33,10 +39,9 @@ object UserBootstrap {
             "gender" to defaults.gender,
             "photoUrl" to defaults.photoUrl,
             "dietary" to defaults.dietary,
-            "domainPrefs" to defaults.domainPrefs,
+            "domainPrefs" to domainPrefs,
             "theme" to "system",
             "sortDefault" to "expiry",
-            "notificationsEnabled" to true,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
         )

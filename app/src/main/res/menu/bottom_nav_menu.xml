@@ -1,5 +1,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/nav_pantry"  android:title="Pantry" />
-    <item android:id="@+id/nav_recipes" android:title="Recipes" />
-    <item android:id="@+id/nav_budget"  android:title="Budget" />
+    <item 
+        android:id="@+id/nav_pantry"
+        android:icon="@drawable/ic_pantry"
+        android:title="Pantry" />
+    <item 
+        android:id="@+id/nav_recipes"
+        android:icon="@drawable/ic_recipes"
+        android:title="Recipes" />
+    <item 
+        android:id="@+id/nav_budget"
+        android:icon="@drawable/ic_budget"
+        android:title="Budget" />
 </menu>

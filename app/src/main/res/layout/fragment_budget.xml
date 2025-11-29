@@ -8,7 +8,8 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:background="@drawable/bg_gradient_teal_orange">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -21,6 +22,7 @@
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="3dp"
+                app:cardBackgroundColor="?attr/colorSurface"
                 app:contentPadding="16dp">
 
                 <LinearLayout
@@ -33,6 +35,7 @@
                         android:text="This Month"
                         android:textStyle="bold"
                         android:textSize="14sp"
+                        android:textColor="?attr/colorOnSurface"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
 
@@ -47,15 +50,20 @@
                             android:text="$0 Remaining"
                             android:textStyle="bold"
                             android:textSize="20sp"
+                            android:textColor="?attr/colorOnSurface"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"/>
 
-                        <Button
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSetBudget"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Set Budget"/>
+                            android:text="Set Budget"
+                            android:textColor="@color/sp_primary"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            app:strokeColor="@color/sp_primary"
+                            app:backgroundTint="@android:color/transparent"/>
 
                     </LinearLayout>
 
@@ -78,6 +86,7 @@
                             android:id="@+id/tvSpent"
                             android:text="Spent: $0"
                             android:textSize="14sp"
+                            android:textColor="?attr/colorOnSurface"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"/>
@@ -86,6 +95,7 @@
                             android:id="@+id/tvLimit"
                             android:text="Limit: $0"
                             android:textSize="14sp"
+                            android:textColor="?attr/colorOnSurface"
                             android:gravity="end"
                             android:layout_width="0dp"
                             android:layout_weight="1"
@@ -100,6 +110,7 @@
                 android:text="Recent Purchases"
                 android:textStyle="bold"
                 android:textSize="16sp"
+                android:textColor="?attr/colorOnSurface"
                 android:layout_marginTop="16dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
@@ -122,6 +133,7 @@
         android:layout_margin="16dp"
         android:contentDescription="Add Purchase"
         app:srcCompat="@android:drawable/ic_input_add"
-        app:tint="@android:color/white" />
+        app:tint="@color/sp_on_secondary"
+        app:backgroundTint="@color/sp_secondary" />
 
 </FrameLayout>
