@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black">
+    android:background="?attr/colorSurface">
 
     <!-- Camera Preview -->
     <androidx.camera.view.PreviewView
@@ -24,7 +24,7 @@
         android:orientation="horizontal"
         android:gravity="center"
         android:padding="24dp"
-        android:background="@android:color/black"
+        android:background="?attr/colorSurface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -35,7 +35,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Cancel"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/colorOnSurface"
             android:backgroundTint="@android:color/transparent"
             android:layout_marginEnd="16dp" />
 
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Capture Photo"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/colorOnSurface"
             android:backgroundTint="@android:color/transparent"
             android:drawablePadding="8dp"
             android:padding="16dp" />
@@ -56,7 +56,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Flip"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/colorOnSurface"
             android:backgroundTint="@android:color/transparent"
             android:layout_marginStart="16dp" />
 

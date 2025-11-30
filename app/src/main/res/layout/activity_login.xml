@@ -17,10 +17,11 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="@string/app_name"
-        android:textColor="@color/black"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="38dp"
         android:paddingBottom="20dp"
         android:drawableLeft="@drawable/outline_pantry"
+        android:drawableTint="?attr/colorPrimary"
         android:textStyle="bold"/>
 
     <androidx.cardview.widget.CardView
@@ -35,7 +36,7 @@
             android:orientation="vertical"
             android:layout_gravity="center_horizontal"
             android:padding="24dp"
-            android:background="@color/white">
+            android:background="?attr/colorSurface">
 
             <TextView
                 android:layout_width="match_parent"
@@ -44,7 +45,7 @@
                 android:textSize="30sp"
                 android:textAlignment="center"
                 android:textStyle="bold"
-                android:textColor="@color/black"/>
+                android:textColor="?attr/colorOnSurface"/>
             <EditText
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -52,8 +53,10 @@
                 android:background="@drawable/lavender_border"
                 android:id="@+id/loginEmail"
                 android:drawableLeft="@drawable/baseline_email_24"
+                android:drawableTint="?attr/colorPrimary"
                 android:hint="  email address"
-                android:textColor="@color/black"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurface"
                 android:layout_margin="20dp"/>
 
             <EditText
@@ -63,8 +66,10 @@
                 android:background="@drawable/lavender_border"
                 android:id="@+id/loginPassword"
                 android:drawableLeft="@drawable/outline_password"
+                android:drawableTint="?attr/colorPrimary"
                 android:hint="  password"
-                android:textColor="@color/black"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurface"
                 android:inputType="textPassword"
                 android:layout_margin="20dp"/>
 
@@ -72,8 +77,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:backgroundTint="@color/lavender"
-                android:textColor="@color/black"
+                android:backgroundTint="@color/sp_primary"
+                android:textColor="@color/sp_on_primary"
                 android:text="LOGIN"
                 android:id="@+id/loginBtn"
                 app:cornerRadius = "10dp"/>
@@ -88,7 +93,7 @@
                 android:layout_marginTop= "10dp"
                 android:textSize="15dp"
                 android:textStyle="bold"
-                android:textColor="@color/lavender"/>
+                android:textColor="@color/sp_primary"/>
 
             <!--            <TextView-->
             <!--                android:layout_width="wrap_content"-->
@@ -110,8 +115,8 @@
                 android:drawableLeft="@drawable/google"
                 android:padding="1dp"
                 android:textSize="10dp"
-                android:backgroundTint="@color/lavender"
-                android:textColor="@color/black"/>
+                android:backgroundTint="@color/sp_secondary"
+                android:textColor="@color/sp_on_secondary"/>
 
 
         </LinearLayout>

@@ -17,4 +17,9 @@
             android:icon="@drawable/ic_store"
             android:title="@string/menu_stores" />
     </group>
+
+    <item
+        android:id="@+id/nav_about"
+        android:icon="@drawable/ic_info"
+        android:title="About" />
 </menu>

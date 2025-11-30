@@ -4,20 +4,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.R
 import com.example.mysmartpantry.domain.Purchase
 import java.text.SimpleDateFormat
 import java.util.*
 
-class PurchaseAdapter : RecyclerView.Adapter<PurchaseAdapter.PurchaseViewHolder>() {
-
-    private var items: List<Purchase> = emptyList()
-
-    fun submitList(list: List<Purchase>) {
-        items = list
-        notifyDataSetChanged()
-    }
+class PurchaseAdapter : ListAdapter<Purchase, PurchaseAdapter.PurchaseViewHolder>(PurchaseComparator()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PurchaseViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -26,10 +21,8 @@ class PurchaseAdapter : RecyclerView.Adapter<PurchaseAdapter.PurchaseViewHolder>
     }
 
     override fun onBindViewHolder(holder: PurchaseViewHolder, position: Int) {
-        holder.bind(items[position])
+        holder.bind(getItem(position))
     }
-
-    override fun getItemCount(): Int = items.size
 
     class PurchaseViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
@@ -46,6 +39,19 @@ class PurchaseAdapter : RecyclerView.Adapter<PurchaseAdapter.PurchaseViewHolder>
         private fun formatDate(millis: Long): String {
             val sdf = SimpleDateFormat("MMM d", Locale.getDefault())
             return sdf.format(Date(millis))
+        }
+    }
+
+    class PurchaseComparator : DiffUtil.ItemCallback<Purchase>() {
+        override fun areItemsTheSame(oldItem: Purchase, newItem: Purchase): Boolean {
+            // Use combination of fields that uniquely identify a purchase
+            return oldItem.store == newItem.store &&
+                    oldItem.date == newItem.date &&
+                    oldItem.amount == newItem.amount
+        }
+
+        override fun areContentsTheSame(oldItem: Purchase, newItem: Purchase): Boolean {
+            return oldItem == newItem
         }
     }
 }

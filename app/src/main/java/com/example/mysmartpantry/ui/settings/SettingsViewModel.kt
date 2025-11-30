@@ -19,7 +19,9 @@ class SettingsViewModel(private val userRepo: UserRepository, private val settin
     fun setTheme(v: String) = viewModelScope.launch { settingsRepo.setTheme(v) }
     fun setUnits(v: String) = viewModelScope.launch { settingsRepo.setUnits(v) }
     fun setSort(v: String) = viewModelScope.launch { settingsRepo.setSortDefault(v) }
-    fun setNotif(on: Boolean) = viewModelScope.launch { settingsRepo.setNotificationsEnabled(on) }
+    fun setNotif(on: Boolean) = viewModelScope.launch {
+        settingsRepo.setNotificationsEnabled(on)
+    }
     fun setWarnDays(days: Int) = viewModelScope.launch { settingsRepo.setWarnDays(days) }
     fun setLowStock(threshold: Int) = viewModelScope.launch { settingsRepo.setLowStock(threshold) }
 }

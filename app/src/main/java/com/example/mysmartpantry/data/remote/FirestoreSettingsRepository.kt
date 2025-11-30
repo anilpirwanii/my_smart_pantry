@@ -25,7 +25,10 @@ class FirestoreSettingsRepository(
             val units = ((d["domainPrefs"] as? Map<*, *>)?.get("units") as? String) ?: "metric"
             val theme = (d["theme"] as? String) ?: "system"
             val sort = (d["sortDefault"] as? String) ?: "expiry"
-            val notif = (d["notificationsEnabled"] as? Boolean) ?: true
+            // Read notificationsEnabled from domainPrefs (where it's actually stored)
+            val notif = ((d["domainPrefs"] as? Map<*, *>)?.get("notificationsEnabled") as? Boolean) 
+                ?: (d["notificationsEnabled"] as? Boolean) // Fallback to root level for backward compatibility
+                ?: true
             val warnDays = (d["warnDaysBeforeExpiry"] as? Number)?.toInt() ?: 3
             val lowStock = (d["lowStockThreshold"] as? Number)?.toInt() ?: 1
             trySend(AppPreferences(
@@ -50,7 +53,8 @@ class FirestoreSettingsRepository(
         doc().update(mapOf("sortDefault" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
     }
     override suspend fun setNotificationsEnabled(v: Boolean) {
-        doc().update(mapOf("notificationsEnabled" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
+        // Use dot notation like setUnits - this is the simplest and most reliable approach
+        doc().update(mapOf("domainPrefs.notificationsEnabled" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
     }
 
     override suspend fun setWarnDays(v: Int) {
@@ -59,5 +63,15 @@ class FirestoreSettingsRepository(
     
     override suspend fun setLowStock(v: Int) {
         doc().update(mapOf("lowStockThreshold" to v, "updatedAt" to FieldValue.serverTimestamp())).await()
+    }
+    
+    suspend fun getThemeOnce(): String {
+        return try {
+            val snap = doc().get().await()
+            val data = snap.data ?: emptyMap<String, Any?>()
+            (data["theme"] as? String) ?: "system"
+        } catch (e: Exception) {
+            "system" // Default to system if error
+        }
     }
 }

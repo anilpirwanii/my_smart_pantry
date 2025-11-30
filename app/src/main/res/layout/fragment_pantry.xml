@@ -4,15 +4,19 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_gradient_teal_orange"
     tools:context=".ui.main.pantry.PantryFragment">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/pantryList"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
+        android:padding="16dp"
+        android:clipToPadding="false"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottom_buttons_layout"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:listitem="@android:layout/simple_list_item_2" />
+        tools:listitem="@layout/pantry_layout_adapter" />
 
     <LinearLayout
         android:id="@+id/bottom_buttons_layout"
@@ -25,21 +29,25 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/manualBtn"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Add Manually"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginEnd="8dp"
+            style="@style/Widget.MaterialComponents.Button"
+            app:backgroundTint="@color/sp_primary" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/scanBtn"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Scan Receipt"
-            android:layout_marginStart="8dp" />
+            android:layout_marginStart="8dp"
+            style="@style/Widget.MaterialComponents.Button"
+            app:backgroundTint="@color/sp_secondary" />
 
     </LinearLayout>
 

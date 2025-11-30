@@ -2,6 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:padding="16dp"
+    android:background="@drawable/bg_gradient_teal_orange"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -10,22 +11,38 @@
         android:text="AI Recipe Suggestions From Your Pantry"
         android:textSize="20sp"
         android:textStyle="bold"
+        android:textColor="?attr/colorOnSurface"
         android:layout_marginBottom="8dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSelectIngredients"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Select Ingredients"
+        android:textColor="@color/sp_primary"
+        android:layout_marginBottom="12dp"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        app:strokeColor="@color/sp_primary"
+        app:backgroundTint="@android:color/transparent"/>
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnGenerateRecipes"
         android:text="Generate Recipes"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        style="@style/Widget.MaterialComponents.Button"
+        app:backgroundTint="@color/sp_secondary" />
 
     <ProgressBar
         android:id="@+id/progressBar"
         android:layout_gravity="center"
         android:visibility="gone"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:indeterminateTint="@color/sp_primary" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvRecipes"
@@ -33,10 +50,4 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
-    <Button
-        android:id="@+id/btnSelectIngredients"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Select Ingredients"
-        android:layout_marginBottom="12dp"/>
 </LinearLayout>
