@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mysmartpantry.data.remote.ParsedReceipt
 import com.example.mysmartpantry.data.remote.ReceiptItem
 import com.example.mysmartpantry.databinding.ActivityScanReceiptBinding
@@ -30,6 +31,7 @@ class ReceiptScanActivity : AppCompatActivity() {
     private lateinit var binding: ActivityScanReceiptBinding
     private val tempReceiptImageName = "temp_receipt_photo.jpg"
     private var tempReceiptImageUri: Uri? = null
+    private lateinit var scannedItemsAdapter: ScannedItemsAdapter
 
     private val PARSE_RECEIPT_URL =
         "https://us-central1-my-smart-pantry-836b0.cloudfunctions.net/parseReceipt"
@@ -55,6 +57,11 @@ class ReceiptScanActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityScanReceiptBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        scannedItemsAdapter = ScannedItemsAdapter()
+        binding.rvScannedItems.apply {
+            layoutManager = LinearLayoutManager(this@ReceiptScanActivity)
+            adapter = scannedItemsAdapter
+        }
 
         // Toolbar
         setSupportActionBar(binding.toolbar)
@@ -218,6 +225,13 @@ class ReceiptScanActivity : AppCompatActivity() {
                     binding.etTotalPrice.setText(
                         parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""
                     )
+                    binding.etStore.setText(parsed.storeName ?: "")
+                    binding.etPurchaseDate.setText(parsed.purchaseDate ?: "")
+                    binding.erNumItem.setText(parsed.itemCount.toString())
+                    binding.etTotalPrice.setText(
+                        parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""
+                    )
+                    scannedItemsAdapter.setItems(items)
 
                     // 2) (Optional) keep a small Toast for debugging
                     val toastText = if (items.isNotEmpty()) {
@@ -285,10 +299,25 @@ class ReceiptScanActivity : AppCompatActivity() {
                     }
 
                     // You can pick either "receipt_date" or "purchase_time"
-                    "receipt_date", "purchase_time" -> {
+                    "receipt_date" -> {
                         if (purchaseDate == null) {
-                            purchaseDate = entity.optString("mentionText", "")
+                            val raw = entity.optString("mentionText", "")
+
+                            // Take only the first non-blank line (e.g. "12/03/2019")
+                            val dateOnly = raw
+                                .lineSequence()              // split on \n
+                                .firstOrNull()               // first line
+                                ?.trim()                     // remove spaces
+                                ?: ""
+
+                            purchaseDate = dateOnly
                         }
+                    }
+
+                    "purchase_time" -> {
+                        // you can read it into a local val if you ever want to log it:
+                        val time = entity.optString("mentionText", "")
+                        Log.d("DocAI", "purchase_time = $time")
                     }
 
                     "total_amount" -> {
