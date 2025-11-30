@@ -10,6 +10,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
@@ -123,5 +124,60 @@ object CameraXHelper {
             imageProxy.close()
         }
     }
+    fun takePhoto(
+        imageCapture: ImageCapture,
+        outputFile: File,
+        executor: ExecutorService,
+        onResult: (Uri?) -> Unit
+    ) {
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(outputFile).build()
+
+        imageCapture.takePicture(
+            outputOptions,
+            executor,
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                    val savedUri = outputFileResults.savedUri ?: Uri.fromFile(outputFile)
+                    onResult(savedUri)
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    exception.printStackTrace()
+                    onResult(null)
+                }
+            }
+        )
+    }
+    suspend fun bindPreviewAndCapture(
+        context: Context,
+        lifecycleOwner: LifecycleOwner,
+        previewView: PreviewView,
+        imageCapture: ImageCapture
+    ): ProcessCameraProvider {
+        val cameraProvider = context.getCameraProvider()
+
+        val preview = Preview.Builder()
+            .build()
+            .also {
+                it.setSurfaceProvider(previewView.surfaceProvider)
+            }
+
+        val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+
+        try {
+            cameraProvider.unbindAll()
+            cameraProvider.bindToLifecycle(
+                lifecycleOwner,
+                cameraSelector,
+                preview,
+                imageCapture
+            )
+        } catch (e: Exception) {
+            throw RuntimeException("Use case binding failed", e)
+        }
+
+        return cameraProvider
+    }
+
 }
 

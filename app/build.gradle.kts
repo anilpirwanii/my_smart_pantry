@@ -31,10 +31,6 @@ android {
             "GEMINI_API_KEY",
             "\"${localProperties.getProperty("GEMINI_API_KEY")}\""
         )
-        buildConfigField("String", "VERYFI_CLIENT_ID", "\"$VERYFI_CLIENT_ID\"")
-        buildConfigField("String", "VERYFI_CLIENT_SECRET", "\"$VERYFI_CLIENT_SECRET\"")
-        buildConfigField("String", "VERYFI_USERNAME", "\"$VERYFI_USERNAME\"")
-        buildConfigField("String", "VERYFI_API_KEY", "\"$VERYFI_API_KEY\"")
     }
     buildTypes {
         release {
@@ -119,11 +115,8 @@ dependencies {
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
-
-    //
-    implementation("com.veryfi:veryfi-android:1.0.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation(libs.okhttp.logging)
 
 }
