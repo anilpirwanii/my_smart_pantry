@@ -36,6 +36,46 @@ class FirestorePurchaseRepository(
         return snapshot.toObjects(Purchase::class.java)
     }
 
+    override suspend fun getAllPurchases(): List<Purchase> {
+        val uid = auth.currentUser?.uid ?: return emptyList()
+
+        return try {
+            // Try with orderBy first (requires index)
+            val snapshot = purchasesRef
+                .whereEqualTo("userId", uid)
+                .orderBy("date", Query.Direction.DESCENDING)
+                .get()
+                .await()
+            snapshot.toObjects(Purchase::class.java)
+        } catch (e: Exception) {
+            // If orderBy fails (missing index), try without it
+            try {
+                val snapshot = purchasesRef
+                    .whereEqualTo("userId", uid)
+                    .get()
+                    .await()
+                // Sort manually in memory
+                snapshot.toObjects(Purchase::class.java).sortedByDescending { it.date }
+            } catch (e2: Exception) {
+                // If that also fails, return empty list
+                emptyList()
+            }
+        }
+    }
+
+    override suspend fun getPurchasesByStore(storeName: String): List<Purchase> {
+        val uid = auth.currentUser?.uid ?: return emptyList()
+
+        val snapshot = purchasesRef
+            .whereEqualTo("userId", uid)
+            .whereEqualTo("store", storeName)
+            .orderBy("date", Query.Direction.DESCENDING)
+            .get()
+            .await()
+
+        return snapshot.toObjects(Purchase::class.java)
+    }
+
     private fun getStartOfMonth(): Long {
         val cal = Calendar.getInstance()
         cal.set(Calendar.DAY_OF_MONTH, 1)
