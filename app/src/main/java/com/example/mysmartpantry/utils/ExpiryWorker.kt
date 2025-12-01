@@ -2,7 +2,9 @@ package com.example.mysmartpantry.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Log // Import Logging
+import android.content.SharedPreferences
+import android.util.Log
+import androidx.preference.PreferenceManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.mysmartpantry.database.PantryDatabase
@@ -16,56 +18,69 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         Log.d("ExpiryWorker", "--- WORKER STARTED ---")
 
-        // 1. Get the Database
+        val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+
+        val areNotificationsEnabled = prefs.getBoolean("notifications_enabled", true)
+
+        if (!areNotificationsEnabled) {
+            Log.d("ExpiryWorker", "User has disabled notifications in App Settings. Aborting.")
+            return Result.success()
+        }
+        // -------------------------------------------
+
+        // Get the other settings
+        val expiryDaysSetting = getIntFromPrefs(prefs, "warn_days_before_expiry", defaultVal = 3)
+        val lowStockLimit = getIntFromPrefs(prefs, "low_stock_threshold", defaultVal = 1)
+
+        Log.d("ExpiryWorker", "Settings -> Enabled: $areNotificationsEnabled, Days: $expiryDaysSetting, Low Stock: $lowStockLimit")
+
+        // Setup Database & Time
         val database = PantryDatabase.getInstance(applicationContext)
         val dao = database.pantryDao
-
-        // 2. Setup time range
         val now = System.currentTimeMillis()
-        val threeDaysInMillis = TimeUnit.DAYS.toMillis(3)
-        val threeDaysFromNow = now + threeDaysInMillis
+        val daysInMillis = TimeUnit.DAYS.toMillis(expiryDaysSetting.toLong())
+        val cutoffDate = now + daysInMillis
 
-        Log.d("ExpiryWorker", "Checking items between: $now and $threeDaysFromNow")
-
-        // 3. Fetch Items
         try {
-            // We use .first() to grab the current list from the Flow
             val allItems: List<PantryItem> = dao.getAllItems().first()
-            Log.d("ExpiryWorker", "Total items in Database: ${allItems.size}")
 
-            // Print out dates to debug
-            allItems.forEach {
-                Log.d("ExpiryWorker", "Item: ${it.name}, Expiry: ${it.expirationDate}")
-            }
-
-            // 4. Filter for items expiring soon
+            // 1. Check Expiry
             val expiringItems = allItems.filter { item ->
-                item.expirationDate in now..threeDaysFromNow
+                item.expirationDate > now && item.expirationDate <= cutoffDate
             }
 
-            Log.d("ExpiryWorker", "Found ${expiringItems.size} items expiring soon.")
-
-            if (expiringItems.isEmpty()) {
-                Log.d("ExpiryWorker", "No items expiring soon. Worker finished.")
-                return Result.success()
+            if (expiringItems.isNotEmpty()) {
+                val context = applicationContext
+                if (expiringItems.size == 1) {
+                    val item = expiringItems.first()
+                    val daysLeft = TimeUnit.MILLISECONDS.toDays(item.expirationDate - now).toInt()
+                    NotificationHelper.sendExpiryWarning(context, item.name, daysLeft)
+                } else {
+                    NotificationHelper.sendNotification(
+                        context,
+                        "Expiry Warning",
+                        "You have ${expiringItems.size} items expiring within $expiryDaysSetting days!"
+                    )
+                }
             }
 
-            // 5. Send Notification
-            Log.d("ExpiryWorker", "Attempting to send notification...")
-            val context = applicationContext
-
-            if (expiringItems.size == 1) {
-                val item = expiringItems.first()
-                val daysLeft = TimeUnit.MILLISECONDS.toDays(item.expirationDate - now).toInt()
-                NotificationHelper.sendExpiryWarning(context, item.name, daysLeft)
-            } else {
-                NotificationHelper.sendNotification(
-                    context,
-                    "Pantry Alert",
-                    "You have ${expiringItems.size} items expiring soon!"
-                )
+            // 2. Check Low Stock (excluding items already expiring)
+            val lowStockItems = allItems.filter { item ->
+                item.quantity <= lowStockLimit && !expiringItems.contains(item)
             }
-            Log.d("ExpiryWorker", "Notification request sent to Helper.")
+
+            if (lowStockItems.isNotEmpty()) {
+                val context = applicationContext
+                if (lowStockItems.size == 1) {
+                    NotificationHelper.sendLowStockAlert(context, lowStockItems.first().name)
+                } else {
+                    NotificationHelper.sendNotification(
+                        context,
+                        "Low Stock Alert",
+                        "You are running low on ${lowStockItems.size} items."
+                    )
+                }
+            }
 
         } catch (e: Exception) {
             Log.e("ExpiryWorker", "Error in Worker", e)
@@ -73,5 +88,17 @@ class ExpiryWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
 
         return Result.success()
+    }
+
+    private fun getIntFromPrefs(prefs: SharedPreferences, key: String, defaultVal: Int): Int {
+        return try {
+            prefs.getInt(key, defaultVal)
+        } catch (e: ClassCastException) {
+            try {
+                prefs.getString(key, defaultVal.toString())?.toIntOrNull() ?: defaultVal
+            } catch (e2: Exception) {
+                defaultVal
+            }
+        }
     }
 }
