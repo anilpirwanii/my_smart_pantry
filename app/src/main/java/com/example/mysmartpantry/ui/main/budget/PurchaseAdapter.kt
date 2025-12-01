@@ -9,10 +9,12 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.R
 import com.example.mysmartpantry.domain.Purchase
+import com.example.mysmartpantry.domain.PurchaseItem
 import java.text.SimpleDateFormat
 import java.util.*
 
-class PurchaseAdapter : ListAdapter<Purchase, PurchaseAdapter.PurchaseViewHolder>(PurchaseComparator()) {
+class PurchaseAdapter :
+    ListAdapter<PurchaseItem, PurchaseAdapter.PurchaseViewHolder>(PurchaseComparator()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PurchaseViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -21,7 +23,8 @@ class PurchaseAdapter : ListAdapter<Purchase, PurchaseAdapter.PurchaseViewHolder
     }
 
     override fun onBindViewHolder(holder: PurchaseViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        val item = getItem(position)
+        holder.bind(item.purchase)
     }
 
     class PurchaseViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -42,16 +45,14 @@ class PurchaseAdapter : ListAdapter<Purchase, PurchaseAdapter.PurchaseViewHolder
         }
     }
 
-    class PurchaseComparator : DiffUtil.ItemCallback<Purchase>() {
-        override fun areItemsTheSame(oldItem: Purchase, newItem: Purchase): Boolean {
-            // Use combination of fields that uniquely identify a purchase
-            return oldItem.store == newItem.store &&
-                    oldItem.date == newItem.date &&
-                    oldItem.amount == newItem.amount
+    class PurchaseComparator : DiffUtil.ItemCallback<PurchaseItem>() {
+        override fun areItemsTheSame(old: PurchaseItem, new: PurchaseItem): Boolean {
+            return old.id == new.id
         }
 
-        override fun areContentsTheSame(oldItem: Purchase, newItem: Purchase): Boolean {
-            return oldItem == newItem
+        override fun areContentsTheSame(old: PurchaseItem, new: PurchaseItem): Boolean {
+            return old == new
         }
     }
 }
+
