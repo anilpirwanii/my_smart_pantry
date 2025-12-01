@@ -34,6 +34,7 @@ class ReceiptScanActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScanReceiptBinding
     private val tempReceiptImageName = "temp_receipt_photo.jpg"
+    private val purchaseCalendar = java.util.Calendar.getInstance()
     private var tempReceiptImageUri: Uri? = null
 
     private lateinit var scannedItemsAdapter: ScannedItemsAdapter
@@ -71,6 +72,25 @@ class ReceiptScanActivity : AppCompatActivity() {
         binding.rvScannedItems.apply {
             layoutManager = LinearLayoutManager(this@ReceiptScanActivity)
             adapter = scannedItemsAdapter
+        }
+
+        binding.etPurchaseDate.setOnClickListener {
+            android.app.DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    // Update Calendar
+                    purchaseCalendar.set(java.util.Calendar.YEAR, year)
+                    purchaseCalendar.set(java.util.Calendar.MONTH, month)
+                    purchaseCalendar.set(java.util.Calendar.DAY_OF_MONTH, day)
+
+                    // Update Text
+                    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+                    binding.etPurchaseDate.setText(sdf.format(purchaseCalendar.time))
+                },
+                purchaseCalendar.get(java.util.Calendar.YEAR),
+                purchaseCalendar.get(java.util.Calendar.MONTH),
+                purchaseCalendar.get(java.util.Calendar.DAY_OF_MONTH)
+            ).show()
         }
 
         // Toolbar
@@ -224,7 +244,17 @@ class ReceiptScanActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     // 1) Fill header fields
                     binding.etStore.setText(parsed.storeName ?: "")
-                    binding.etPurchaseDate.setText(parsed.purchaseDate ?: "")
+
+                    val dateStr = parsed.purchaseDate ?: ""
+                    binding.etPurchaseDate.setText(dateStr)
+
+                    if (dateStr.isNotBlank()) {
+                        val millis = parseDateToLong(dateStr)
+                        if (millis > 0) {
+                            purchaseCalendar.timeInMillis = millis
+                        }
+                    }
+
                     binding.erNumItem.setText(parsed.itemCount.toString())
                     binding.etTotalPrice.setText(
                         parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""

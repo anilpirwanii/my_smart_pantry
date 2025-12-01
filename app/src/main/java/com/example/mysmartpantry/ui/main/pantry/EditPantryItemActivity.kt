@@ -1,5 +1,6 @@
 package com.example.mysmartpantry.ui.main.pantry
 
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -9,17 +10,20 @@ import com.example.mysmartpantry.data.remote.PantryItem
 import com.example.mysmartpantry.databinding.ActivityEditPantryItemBinding
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 class EditPantryItemActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditPantryItemBinding
 
-    // Firestore repo instead of Room/ViewModel
+    // 1. ARCHITECTURE: Use Firestore Repository (From Main File)
     private val pantryRepo = FirestorePantryRepository()
-
-    // Firestore document id for this item
     private var docId: String? = null
+
+    // 2. UI LOGIC: Calendars for the Date Picker (From Your File)
+    private val purchaseCalendar = Calendar.getInstance()
+    private val expiryCalendar = Calendar.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +33,10 @@ class EditPantryItemActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = "Edit Item"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        // 3. SETUP: Initialize Date Pickers (From Your File)
+        setupDatePicker(binding.etPurchaseDate, purchaseCalendar, restrictToFuture = false)
+        setupDatePicker(binding.etExpiryDate, expiryCalendar, restrictToFuture = true)
 
         // Get docId + optional name from intent
         docId = intent.getStringExtra("item_id")
@@ -63,7 +71,7 @@ class EditPantryItemActivity : AppCompatActivity() {
             }
         }
 
-        // DELETE
+        // DELETE BUTTON
         binding.btnDelete.setOnClickListener {
             val id = docId ?: run {
                 Toast.makeText(this, "Cannot delete: missing id", Toast.LENGTH_SHORT).show()
@@ -85,12 +93,12 @@ class EditPantryItemActivity : AppCompatActivity() {
             }
         }
 
-        // CANCEL
+        // CANCEL BUTTON
         binding.btnCancelItem.setOnClickListener {
             finish()
         }
 
-        // SAVE
+        // SAVE BUTTON
         binding.btnSaveItem.setOnClickListener {
             saveEditedItem()
         }
@@ -99,13 +107,16 @@ class EditPantryItemActivity : AppCompatActivity() {
     private fun prefillUi(item: PantryItem) {
         binding.etItemName.setText(item.name)
 
+        // 4. SYNC DATES: Load data from Firestore AND update the Calendar objects
         val purchaseMillis = item.purchaseDate ?: 0L
         if (purchaseMillis != 0L) {
+            purchaseCalendar.timeInMillis = purchaseMillis // Sync Calendar
             binding.etPurchaseDate.setText(formatDate(purchaseMillis))
         }
 
         val expiryMillis = item.expirationDate ?: 0L
         if (expiryMillis != 0L) {
+            expiryCalendar.timeInMillis = expiryMillis // Sync Calendar
             binding.etExpiryDate.setText(formatDate(expiryMillis))
         }
 
@@ -135,13 +146,10 @@ class EditPantryItemActivity : AppCompatActivity() {
         val price = binding.etPrice.text.toString().toDoubleOrNull() ?: 0.0
         val count = binding.etCount.text.toString().toIntOrNull() ?: 1
 
-        val purchaseDate = binding.etPurchaseDate.text.toString()
-            .takeIf { it.isNotBlank() }
-            ?.let { parseDateToLong(it) } ?: 0L
-
-        val expiryDate = binding.etExpiryDate.text.toString()
-            .takeIf { it.isNotBlank() }
-            ?.let { parseDateToLong(it) } ?: 0L
+        // 5. SAVE LOGIC: Use the Calendar time IF text is present.
+        // If text is blank, save as 0L (Fixes the 1969 bug)
+        val purchaseDate = if (binding.etPurchaseDate.text.toString().isBlank()) 0L else purchaseCalendar.timeInMillis
+        val expiryDate = if (binding.etExpiryDate.text.toString().isBlank()) 0L else expiryCalendar.timeInMillis
 
         val barcode = binding.etBarcode.text.toString()
         val category = binding.etCategory.text.toString()
@@ -150,7 +158,7 @@ class EditPantryItemActivity : AppCompatActivity() {
         val notes = binding.etNote.text.toString()
 
         val updatedItem = PantryItem(
-            id = id,                     // Firestore doc id
+            id = id,
             name = name,
             quantity = count,
             expirationDate = expiryDate,
@@ -182,16 +190,9 @@ class EditPantryItemActivity : AppCompatActivity() {
         }
     }
 
-    private fun parseDateToLong(dateString: String): Long {
-        return try {
-            val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            format.parse(dateString)?.time ?: System.currentTimeMillis()
-        } catch (e: Exception) {
-            System.currentTimeMillis()
-        }
-    }
-
     private fun formatDate(millis: Long): String {
+        // Fix 1969 bug: If 0, return empty string
+        if (millis == 0L) return ""
         val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         return format.format(millis)
     }
@@ -199,5 +200,37 @@ class EditPantryItemActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    // 6. HELPER: The Date Picker Logic (From Your File)
+    private fun setupDatePicker(
+        editText: android.widget.EditText,
+        calendar: Calendar,
+        restrictToFuture: Boolean = false
+    ) {
+        editText.focusable = android.view.View.NOT_FOCUSABLE
+        editText.isClickable = true
+        editText.isFocusable = false
+
+        editText.setOnClickListener {
+            val dialog = DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    calendar.set(Calendar.YEAR, year)
+                    calendar.set(Calendar.MONTH, month)
+                    calendar.set(Calendar.DAY_OF_MONTH, day)
+                    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+                    editText.setText(sdf.format(calendar.time))
+                },
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+            )
+            if (restrictToFuture) {
+                // Ensure users can't pick a past date
+                dialog.datePicker.minDate = System.currentTimeMillis() - 1000
+            }
+            dialog.show()
+        }
     }
 }

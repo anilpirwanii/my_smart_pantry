@@ -282,7 +282,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Buttons pinned at bottom -->
     <LinearLayout
         android:id="@+id/bottom_buttons_layout"
         android:layout_width="0dp"
@@ -295,12 +294,22 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDelete"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="DELETE"
+            android:textColor="#D32F2F"
+            android:layout_marginEnd="4dp"
+            style="@style/Widget.MaterialComponents.Button.TextButton" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveItem"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Save"
-            android:layout_marginEnd="8dp"
+            android:text="SAVE"
+            android:layout_marginEnd="4dp"
             style="@style/Widget.MaterialComponents.Button"
             app:backgroundTint="@color/sp_primary" />
 
@@ -309,10 +318,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Cancel"
-            android:layout_marginStart="8dp"
+            android:text="CANCEL"
+            android:layout_marginStart="4dp"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            app:backgroundTint="@color/sp_secondary" />
+            app:strokeColor="@color/sp_secondary"
+            android:textColor="@color/sp_secondary" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -8,6 +8,9 @@ import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.mysmartpantry.R
+import android.app.PendingIntent
+import android.content.Intent
+import com.example.mysmartpantry.MainActivity
 
 object NotificationHelper {
     private const val CHANNEL_ID = "pantry_notifications"
