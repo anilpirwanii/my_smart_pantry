@@ -38,7 +38,6 @@ class AddPurchaseBottomSheet : BottomSheetDialogFragment() {
         val isEditing = arguments?.getBoolean("edit_mode") ?: false
 
         if (isEditing) {
-            // prefill fields
             binding.etStore.setText(arguments?.getString("store") ?: "")
             binding.etCategory.setText(arguments?.getString("category") ?: "")
             binding.etAmount.setText(arguments?.getDouble("amount").toString())
@@ -47,7 +46,6 @@ class AddPurchaseBottomSheet : BottomSheetDialogFragment() {
 
             binding.btnSave.text = "Update Purchase"
         } else {
-            // normal create mode
             binding.tvDate.text = formatDate(selectedDate)
         }
 

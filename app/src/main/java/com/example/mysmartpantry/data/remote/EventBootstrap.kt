@@ -8,12 +8,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 object EventBootstrap {
     fun startListeners(userId: String, db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
-        Log.d("EventBootstrap", "🔥 startListeners called with UID = $userId")
         db.collection("users")
             .document(userId)
             .collection("pantry")
             .addSnapshotListener { snapshot, error ->
-                Log.d("EventBootstrap", "📡 Pantry listener ATTACHED")
                 if (error != null || snapshot == null) return@addSnapshotListener
 
                 for (change in snapshot.documentChanges) {
