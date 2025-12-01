@@ -17,7 +17,7 @@ class RecipesViewModel : ViewModel() {
 
     private val _statusMessage = MutableLiveData<String>()
     val statusMessage: LiveData<String> = _statusMessage
-
+    val selectedRecipe = MutableLiveData<SavedRecipe>()
     fun loadRecipes() {
         viewModelScope.launch {
             try {
@@ -53,5 +53,8 @@ class RecipesViewModel : ViewModel() {
                 _statusMessage.value = "Error deleting recipe"
             }
         }
+    }
+    fun selectRecipe(recipe: SavedRecipe) {
+        selectedRecipe.value = recipe
     }
 }

@@ -13,9 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.BuildConfig
 import com.example.mysmartpantry.R
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository // 1. New Import
 import com.example.mysmartpantry.data.remote.FirestoreSettingsRepository
 import com.example.mysmartpantry.data.remote.FirestoreUserRepository
-import com.example.mysmartpantry.database.PantryDatabase
 import com.example.mysmartpantry.database.PantryItem
 import com.example.mysmartpantry.domain.DietaryPrefs
 import com.example.mysmartpantry.domain.SavedRecipe
@@ -38,12 +38,15 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
     private lateinit var btnSelectIngredients: Button
     private lateinit var btnViewSaved: Button
 
-    // 1. Settings ViewModel (For Dietary Preferences)
+    // 2. Initialize the Firestore Pantry Repo
+    private val pantryRepository = FirestorePantryRepository()
+
+    // Settings ViewModel (For Dietary Preferences)
     private val settingsVm by activityViewModels<SettingsViewModel> {
         SettingsVmFactory(FirestoreUserRepository(), FirestoreSettingsRepository())
     }
 
-    // 2. Recipes ViewModel (For Saving to Firestore)
+    // Recipes ViewModel (For Saving to Firestore)
     private val recipesViewModel by activityViewModels<RecipesViewModel>()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -54,12 +57,9 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
         progressBar = view.findViewById(R.id.progressBar)
         btnGenerate = view.findViewById(R.id.btnGenerateRecipes)
         btnSelectIngredients = view.findViewById(R.id.btnSelectIngredients)
-
-        // Make sure you added this ID to your XML, or comment this line out for now
         btnViewSaved = view.findViewById(R.id.btnViewSaved)
 
         // Initialize Adapter
-        // isSavedList = false because we are in "Generation Mode" (Show Save Icon)
         adapter = RecipesAdapter(isSavedList = false) { recipeToSave ->
             recipesViewModel.saveRecipe(recipeToSave)
         }
@@ -74,14 +74,18 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
             fetchGeminiRecipes(selectedItems = null)
         }
 
-        // 2. Select Specific Ingredients
+        // 2. Select Specific Ingredients (UPDATED TO FIRESTORE)
         btnSelectIngredients.setOnClickListener {
             lifecycleScope.launch(Dispatchers.IO) {
-                val db = PantryDatabase.getInstance(requireContext())
-                val allPantryItems = db.pantryDao.getAllPantryItemsOnce()
+                // Fetch from Firestore now, not local DB
+                val allPantryItems = pantryRepository.getAllPantryItems()
 
                 withContext(Dispatchers.Main) {
-                    showIngredientSelector(allPantryItems)
+                    if (allPantryItems.isEmpty()) {
+                        Toast.makeText(context, "Your pantry is empty!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        showIngredientSelector(allPantryItems)
+                    }
                 }
             }
         }
@@ -95,8 +99,6 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
         }
 
         // --- ViewModel Observers ---
-
-        // Listen for "Recipe Saved!" messages
         recipesViewModel.statusMessage.observe(viewLifecycleOwner) { message ->
             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
         }
@@ -131,18 +133,14 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                // 1) Get Pantry Items (Local Room DB)
-                val db = PantryDatabase.getInstance(requireContext())
-                val pantryItems = selectedItems ?: db.pantryDao.getAllPantryItemsOnce()
+                // If the user didn't select specific ones, fetch all from Firestore
+                val pantryItems = selectedItems ?: pantryRepository.getAllPantryItems()
 
-                // 2) Get Dietary Preferences (Firestore)
-                // Note: We use .value safely. If null, use default empty prefs.
+                // 2) Get Dietary Preferences
                 val prefs: DietaryPrefs = settingsVm.profile.value?.dietary ?: DietaryPrefs()
 
                 // 3) Build Prompt
                 val prompt = buildPantryPrompt(pantryItems, prefs)
-                // Escape quotes for JSON safety
-                val safePrompt = JSONObject.quote(prompt).drop(1).dropLast(1)
 
                 // 4) Network Request
                 val apiKey = BuildConfig.GEMINI_API_KEY
@@ -155,7 +153,6 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
                 conn.readTimeout = 60000
                 conn.doOutput = true
 
-                // Construct JSON Body using JSONObject for safety
                 val jsonBody = JSONObject().apply {
                     put("contents", JSONArray().put(
                         JSONObject().put("parts", JSONArray().put(
@@ -224,10 +221,8 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
                 .getJSONObject(0)
                 .getString("text")
 
-            // 1. Split by "Recipe Name:"
             val recipesRaw = text.split("Recipe Name:")
                 .filter { it.isNotBlank() }
-                // 🚀 NEW FIX: Ignore chunks that don't look like recipes (removes the "Here are..." intro)
                 .filter { it.contains("Ingredients", ignoreCase = true) }
 
             val parsedList = recipesRaw.map {
@@ -258,9 +253,6 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
         }
     }
 
-    /**
-     * Helper to show error cards in the RecyclerView instead of crashing/Toast
-     */
     private fun getFriendlyErrorItem(type: String, technicalMessage: String?): List<SavedRecipe> {
         val title: String
         val description: String
