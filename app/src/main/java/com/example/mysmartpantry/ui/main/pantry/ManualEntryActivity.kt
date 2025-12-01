@@ -5,17 +5,14 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
-import com.example.mysmartpantry.PantryApplication
 import com.example.mysmartpantry.data.remote.ApiClient
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository
 import com.example.mysmartpantry.data.remote.OpenFoodProduct
-import com.example.mysmartpantry.database.PantryItem
+import com.example.mysmartpantry.data.remote.PantryItem
 import com.example.mysmartpantry.databinding.ActivityPantryItemBinding
-import com.example.mysmartpantry.viewmodel.PantryViewModel
-import com.example.mysmartpantry.viewmodel.PantryViewModelFactory
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -25,9 +22,8 @@ class ManualEntryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPantryItemBinding
 
-    private val pantryViewModel: PantryViewModel by viewModels {
-        PantryViewModelFactory((application as PantryApplication).repository)
-    }
+    // Firestore repository (no Room / ViewModel here)
+    private val pantryRepo = FirestorePantryRepository()
 
     private val tempImageName = "temp_barcode_photo.jpg"
     private var tempImageUri: Uri? = null
@@ -185,14 +181,24 @@ class ManualEntryActivity : AppCompatActivity() {
             brand = brand,
             weight = weight,
             notes = notes,
-            barcode = barcode
+            barcode = barcode,
+            receiptId = ""
         )
 
-        // Room + ViewModel path
-        pantryViewModel.insert(item)
-
-        Toast.makeText(this, "Saved ${item.name}!", Toast.LENGTH_SHORT).show()
-        finish()
+        lifecycleScope.launch {
+            try {
+                pantryRepo.addItem(item)
+                Toast.makeText(this@ManualEntryActivity, "Saved ${item.name}!", Toast.LENGTH_SHORT).show()
+                finish()
+            } catch (e: Exception) {
+                Log.e("Firestore", "Error saving item", e)
+                Toast.makeText(
+                    this@ManualEntryActivity,
+                    "Failed to save item: ${e.localizedMessage ?: "unknown error"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun parseDateToLong(dateString: String): Long {

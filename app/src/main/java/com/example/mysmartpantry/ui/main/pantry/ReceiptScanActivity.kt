@@ -12,6 +12,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository
+import com.example.mysmartpantry.data.remote.FirestoreReceiptRepository
+import com.example.mysmartpantry.data.remote.PantryItem
 import com.example.mysmartpantry.data.remote.ParsedReceipt
 import com.example.mysmartpantry.data.remote.ReceiptItem
 import com.example.mysmartpantry.databinding.ActivityScanReceiptBinding
@@ -22,16 +25,24 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class ReceiptScanActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScanReceiptBinding
     private val tempReceiptImageName = "temp_receipt_photo.jpg"
     private var tempReceiptImageUri: Uri? = null
+
     private lateinit var scannedItemsAdapter: ScannedItemsAdapter
+
+    private val pantryRepo = FirestorePantryRepository()
+    private val receiptRepo = FirestoreReceiptRepository()
+
+    // Keep the last parsed receipt so we can save it later
+    private var lastParsedReceipt: ParsedReceipt? = null
 
     private val PARSE_RECEIPT_URL =
         "https://us-central1-my-smart-pantry-836b0.cloudfunctions.net/parseReceipt"
@@ -43,10 +54,7 @@ class ReceiptScanActivity : AppCompatActivity() {
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && tempReceiptImageUri != null) {
-            // Show the captured image
             binding.imgReceipt.setImageURI(tempReceiptImageUri)
-
-            // Now send to your Google Doc AI backend
             sendReceiptToDocAi()
         } else {
             Toast.makeText(this, "Picture not taken", Toast.LENGTH_SHORT).show()
@@ -57,6 +65,8 @@ class ReceiptScanActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityScanReceiptBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // RecyclerView + adapter for scanned items (view-only)
         scannedItemsAdapter = ScannedItemsAdapter()
         binding.rvScannedItems.apply {
             layoutManager = LinearLayoutManager(this@ReceiptScanActivity)
@@ -81,9 +91,9 @@ class ReceiptScanActivity : AppCompatActivity() {
             finish()
         }
 
+        // Save parsed receipt info + pantry items
         binding.btnSaveItem.setOnClickListener {
-            // Later you can save parsed items into Room/Firestore
-            finish()
+            saveParsedItemsToFirestore()
         }
     }
 
@@ -105,7 +115,7 @@ class ReceiptScanActivity : AppCompatActivity() {
 
     /**
      * Read the captured image, convert to Base64, send to your Cloud Function
-     * that calls Google Document AI, then parse the JSON into ReceiptItem list.
+     * that calls Google Document AI, then parse the JSON into a ParsedReceipt.
      */
     private fun sendReceiptToDocAi() {
         val uri = tempReceiptImageUri ?: run {
@@ -118,7 +128,7 @@ class ReceiptScanActivity : AppCompatActivity() {
             try {
                 Log.d("DocAI", "Using uri = $uri")
 
-                // Just for debugging: log name & size from the content resolver
+                // Debug meta info
                 contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
@@ -150,7 +160,7 @@ class ReceiptScanActivity : AppCompatActivity() {
                     Log.e("DocAI", "Image bytes are empty – nothing to send")
                 }
 
-                // Show bitmap in ImageView for confirmation (on main thread)
+                // Show bitmap in ImageView for confirmation (main thread)
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 withContext(Dispatchers.Main) {
                     if (bitmap != null) {
@@ -176,7 +186,6 @@ class ReceiptScanActivity : AppCompatActivity() {
                     .post(body)
                     .build()
 
-                // Inform the user
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         this@ReceiptScanActivity,
@@ -203,8 +212,9 @@ class ReceiptScanActivity : AppCompatActivity() {
 
                 Log.d("DocAI", "Raw Doc AI JSON: $responseBody")
 
-                // Parse JSON from Document AI into your ReceiptItem list
+                // Parse JSON into ParsedReceipt (with items)
                 val parsed = parseDocAiJson(responseBody)
+                lastParsedReceipt = parsed
                 val items = parsed.items
 
                 items.forEach {
@@ -212,28 +222,18 @@ class ReceiptScanActivity : AppCompatActivity() {
                 }
 
                 withContext(Dispatchers.Main) {
-                    // 1) Fill the header fields from ParsedReceipt
-                    binding.etStore.setText(parsed.storeName ?: "")
-
-                    // You can later format this better if needed
-                    binding.etPurchaseDate.setText(parsed.purchaseDate ?: "")
-
-                    // itemCount was computed as sum of quantities in parseDocAiJson
-                    binding.erNumItem.setText(parsed.itemCount.toString())
-
-                    // Format total with 2 decimal places if present
-                    binding.etTotalPrice.setText(
-                        parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""
-                    )
+                    // 1) Fill header fields
                     binding.etStore.setText(parsed.storeName ?: "")
                     binding.etPurchaseDate.setText(parsed.purchaseDate ?: "")
                     binding.erNumItem.setText(parsed.itemCount.toString())
                     binding.etTotalPrice.setText(
                         parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""
                     )
+
+                    // 2) Show items in RecyclerView (view-only)
                     scannedItemsAdapter.setItems(items)
 
-                    // 2) (Optional) keep a small Toast for debugging
+                    // 3) Optional debug toast
                     val toastText = if (items.isNotEmpty()) {
                         items.joinToString("\n") { i -> "${i.name}  ${i.price}" }
                     } else {
@@ -262,17 +262,94 @@ class ReceiptScanActivity : AppCompatActivity() {
     }
 
     /**
-     * Parse Google Document AI JSON (Document object) into a list of ReceiptItem.
-     *
-     * This assumes:
-     * - Your backend returns the raw Document JSON from Document AI.
-     * - Line items are entities of type "line_item" with nested "properties":
-     *      "line_item/description", "line_item/amount", "line_item/quantity"
-     *
-     * For now we only use description + amount and map to:
-     *   data class ReceiptItem(val name: String, val price: Double)
+     * Save the ParsedReceipt summary info + PantryItems to Firestore.
+     * - receipts collection: only summary fields (no line items)
+     * - pantry collection: line items, each with receiptId
      */
-    private fun parseDocAiJson(jsonString: String): ParsedReceipt  {
+    private fun saveParsedItemsToFirestore() {
+        val parsed = lastParsedReceipt
+
+        if (parsed == null || parsed.items.isEmpty()) {
+            Toast.makeText(this, "No parsed items to save", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Read/override from UI
+        val storeNameFromUi = binding.etStore.text.toString().trim()
+        val purchaseDateText = binding.etPurchaseDate.text.toString().trim()
+        val purchaseDateMillis = if (purchaseDateText.isNotBlank()) {
+            parseDateToLong(purchaseDateText)
+        } else {
+            0L
+        }
+
+        val totalAmountFromUi =
+            binding.etTotalPrice.text.toString().trim().toDoubleOrNull()
+
+        val items: List<ReceiptItem> = parsed.items
+
+        // Build summary values to save in receipts collection
+        val summaryStoreName = storeNameFromUi.ifBlank { parsed.storeName }
+        val summaryPurchaseDate = purchaseDateText.ifBlank { parsed.purchaseDate }
+        val summaryTotalAmount = totalAmountFromUi ?: parsed.totalAmount
+        val summaryTotalTax = parsed.totalTax
+        val summaryNetAmount = parsed.netAmount
+        val summaryItemCount = items.size
+
+        lifecycleScope.launch {
+            try {
+                // 1) Save the receipt summary (no items) and get its ID
+                val receiptId = receiptRepo.addReceiptSummary(
+                    storeName = summaryStoreName,
+                    purchaseDateRaw = summaryPurchaseDate,
+                    purchaseDateMillis = purchaseDateMillis,
+                    totalAmount = summaryTotalAmount,
+                    totalTax = summaryTotalTax,
+                    netAmount = summaryNetAmount,
+                    itemCount = summaryItemCount
+                )
+
+                // 2) Save each pantry item, linked by this receiptId
+                items.forEach { receiptItem ->
+                    val pantryItem = PantryItem(
+                        name = receiptItem.name,
+                        quantity = 1,
+                        expirationDate = 0L,                 // user can edit later
+                        purchaseDate = purchaseDateMillis,
+                        price = receiptItem.price,
+                        category = "",                        // can infer or edit later
+                        brand = summaryStoreName,
+                        weight = "",
+                        notes = "Imported from receipt",
+                        barcode = "",
+                        receiptId = receiptId                 // 🔗 link back to receipt
+                    )
+                    pantryRepo.addItem(pantryItem)
+                }
+
+                Toast.makeText(
+                    this@ReceiptScanActivity,
+                    "Saved receipt + ${items.size} items to pantry",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish()
+
+            } catch (e: Exception) {
+                Log.e("ReceiptScan", "Error saving receipt/items", e)
+                Toast.makeText(
+                    this@ReceiptScanActivity,
+                    "Failed to save: ${e.localizedMessage ?: "unknown error"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    /**
+     * Parse Google Document AI JSON (Document object) into a ParsedReceipt.
+     * ParsedReceipt still contains items; we just don't store them in the receipt doc.
+     */
+    private fun parseDocAiJson(jsonString: String): ParsedReceipt {
         val items = mutableListOf<ReceiptItem>()
 
         var storeName: String? = null
@@ -298,24 +375,19 @@ class ReceiptScanActivity : AppCompatActivity() {
                         storeName = entity.optString("mentionText", "")
                     }
 
-                    // You can pick either "receipt_date" or "purchase_time"
                     "receipt_date" -> {
                         if (purchaseDate == null) {
                             val raw = entity.optString("mentionText", "")
-
-                            // Take only the first non-blank line (e.g. "12/03/2019")
                             val dateOnly = raw
-                                .lineSequence()              // split on \n
-                                .firstOrNull()               // first line
-                                ?.trim()                     // remove spaces
+                                .lineSequence()
+                                .firstOrNull()
+                                ?.trim()
                                 ?: ""
-
                             purchaseDate = dateOnly
                         }
                     }
 
                     "purchase_time" -> {
-                        // you can read it into a local val if you ever want to log it:
                         val time = entity.optString("mentionText", "")
                         Log.d("DocAI", "purchase_time = $time")
                     }
@@ -377,6 +449,7 @@ class ReceiptScanActivity : AppCompatActivity() {
             itemCount = itemCount
         )
     }
+
     private fun parseMoneyEntity(entity: JSONObject): Double {
         val normalized = entity.optJSONObject("normalizedValue")
         return if (normalized != null) {
@@ -391,5 +464,19 @@ class ReceiptScanActivity : AppCompatActivity() {
         } else {
             entity.optString("mentionText", "0").toDoubleOrNull() ?: 0.0
         }
+    }
+
+    private fun parseDateToLong(dateString: String): Long {
+        return try {
+            val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            format.parse(dateString)?.time ?: System.currentTimeMillis()
+        } catch (e: Exception) {
+            System.currentTimeMillis()
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
     }
 }

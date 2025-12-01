@@ -37,6 +37,9 @@
             android:name=".ui.settings.ProfileActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.main.pantry.PantryIndividualDetailActivity"
+            android:exported="false" />
+        <activity
             android:name=".LoginActivity"
             android:exported="true">
             <intent-filter>

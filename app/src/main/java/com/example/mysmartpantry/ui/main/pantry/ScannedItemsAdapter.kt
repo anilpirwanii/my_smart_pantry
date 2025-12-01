@@ -8,7 +8,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.R
 import com.example.mysmartpantry.data.remote.ReceiptItem
 
-class ScannedItemsAdapter : RecyclerView.Adapter<ScannedItemsAdapter.ItemViewHolder>() {
+class ScannedItemsAdapter :
+    RecyclerView.Adapter<ScannedItemsAdapter.ItemViewHolder>() {
 
     private val items = mutableListOf<ReceiptItem>()
 
@@ -18,9 +19,18 @@ class ScannedItemsAdapter : RecyclerView.Adapter<ScannedItemsAdapter.ItemViewHol
         notifyDataSetChanged()
     }
 
-    class ItemViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val tvName: TextView = itemView.findViewById(R.id.tvItemName)
-        val tvPrice: TextView = itemView.findViewById(R.id.tvItemPrice)
+    inner class ItemViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val tvName: TextView = itemView.findViewById(R.id.etItemName)
+        private val tvPrice: TextView = itemView.findViewById(R.id.etItemPrice)
+
+        fun bind(item: ReceiptItem) {
+            tvName.text = item.name
+            tvPrice.text = if (item.price != 0.0) {
+                String.format("%.2f", item.price)
+            } else {
+                ""
+            }
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ItemViewHolder {
@@ -30,9 +40,7 @@ class ScannedItemsAdapter : RecyclerView.Adapter<ScannedItemsAdapter.ItemViewHol
     }
 
     override fun onBindViewHolder(holder: ItemViewHolder, position: Int) {
-        val item = items[position]
-        holder.tvName.text = item.name
-        holder.tvPrice.text = String.format("$%.2f", item.price)
+        holder.bind(items[position])
     }
 
     override fun getItemCount(): Int = items.size

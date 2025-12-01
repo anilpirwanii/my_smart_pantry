@@ -1,4 +1,3 @@
-// app/src/main/java/com/example/mysmartpantry/data/remote/RemoteModels.kt
 package com.example.mysmartpantry.data.remote
 
 data class OpenFoodFactsResponse(
@@ -33,7 +32,9 @@ data class PantryItem(
     val weight: String? = null,
     val notes: String? = null,
     val createdAt: Long? = null,
-    val updatedAt: Long? = null
+    val updatedAt: Long? = null,
+    val receiptId: String? = null
+
 )
 data class ParseReceiptRequest(
     val imageBase64: String
