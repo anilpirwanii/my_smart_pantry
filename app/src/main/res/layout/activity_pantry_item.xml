@@ -5,7 +5,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".ManualEntryActivity">
+    android:fitsSystemWindows="true"
+    tools:context=".ui.main.pantry.ManualEntryActivity">
 
 
     <com.google.android.material.appbar.AppBarLayout
@@ -72,18 +73,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Scan"
+                    android:textColor="@color/white"
                     android:layout_marginStart="8dp"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     app:backgroundTint="@color/sp_primary"/>
             </LinearLayout>
-
-<!--            &lt;!&ndash; Camera preview &ndash;&gt;-->
-<!--            <ImageView-->
-<!--                android:id="@+id/previewView"-->
-<!--                android:layout_width="match_parent"-->
-<!--                android:layout_height="100dp"-->
-<!--                android:layout_marginTop="12dp"-->
-<!--                android:background="#000000" />-->
 
             <!-- Item Name -->
             <TextView

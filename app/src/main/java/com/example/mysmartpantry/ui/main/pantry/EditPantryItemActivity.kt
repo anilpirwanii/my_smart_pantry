@@ -2,14 +2,11 @@ package com.example.mysmartpantry.ui.main.pantry
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.example.mysmartpantry.PantryApplication
-import com.example.mysmartpantry.database.PantryItem
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository
+import com.example.mysmartpantry.data.remote.PantryItem
 import com.example.mysmartpantry.databinding.ActivityEditPantryItemBinding
-import com.example.mysmartpantry.viewmodel.PantryViewModel
-import com.example.mysmartpantry.viewmodel.PantryViewModelFactory
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -18,11 +15,11 @@ class EditPantryItemActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditPantryItemBinding
 
-    private val pantryViewModel: PantryViewModel by viewModels {
-        PantryViewModelFactory((application as PantryApplication).repository)
-    }
+    // Firestore repo instead of Room/ViewModel
+    private val pantryRepo = FirestorePantryRepository()
 
-    private var itemId: Long = -1L
+    // Firestore document id for this item
+    private var docId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,47 +30,58 @@ class EditPantryItemActivity : AppCompatActivity() {
         supportActionBar?.title = "Edit Item"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        // Read extras from Intent
-        itemId = intent.getLongExtra("item_id", -1L)
+        // Get docId + optional name from intent
+        docId = intent.getStringExtra("item_id")
         val initialName = intent.getStringExtra("item_name") ?: ""
-        val initialExpiryMillis = intent.getLongExtra("expiry_millis", 0L)
-        val initialPurchaseMillis = intent.getLongExtra("purchase_millis", 0L)
-        val initialBarcode = intent.getStringExtra("barcode") ?: ""
-        val initialPrice = intent.getDoubleExtra("price", 0.0)
-        val initialQuantity = intent.getIntExtra("quantity", 1)
-        val initialCategory = intent.getStringExtra("category") ?: ""
-        val initialBrand = intent.getStringExtra("brand") ?: ""
-        val initialWeight = intent.getStringExtra("weight") ?: ""
-        val initialNotes = intent.getStringExtra("notes") ?: ""
 
-        if (itemId == -1L) {
+        if (docId == null) {
             Toast.makeText(this, "Missing item id", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        // Prefill UI
+        // Set a quick placeholder name while we load from Firestore
         binding.etItemName.setText(initialName)
-        if (initialPurchaseMillis != 0L) {
-            binding.etPurchaseDate.setText(formatDate(initialPurchaseMillis))
+
+        // Load full item from Firestore
+        lifecycleScope.launch {
+            try {
+                val item = pantryRepo.getItemOnce(docId!!)
+                if (item == null) {
+                    Toast.makeText(this@EditPantryItemActivity, "Item not found", Toast.LENGTH_SHORT).show()
+                    finish()
+                    return@launch
+                }
+                prefillUi(item)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@EditPantryItemActivity,
+                    "Error loading item: ${e.localizedMessage ?: "unknown"}",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
         }
-        if (initialExpiryMillis != 0L) {
-            binding.etExpiryDate.setText(formatDate(initialExpiryMillis))
-        }
-        binding.etBarcode.setText(initialBarcode)
-        binding.etPrice.setText(if (initialPrice != 0.0) initialPrice.toString() else "")
-        binding.etCount.setText(initialQuantity.toString())
-        binding.etCategory.setText(initialCategory)
-        binding.etBrand.setText(initialBrand)
-        binding.etWeight.setText(initialWeight)
-        binding.etNote.setText(initialNotes)
 
         // DELETE
         binding.btnDelete.setOnClickListener {
+            val id = docId ?: run {
+                Toast.makeText(this, "Cannot delete: missing id", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             lifecycleScope.launch {
-                pantryViewModel.delete(itemId)
-                Toast.makeText(this@EditPantryItemActivity, "Item deleted", Toast.LENGTH_SHORT).show()
-                finish()
+                try {
+                    pantryRepo.deleteItem(id)
+                    Toast.makeText(this@EditPantryItemActivity, "Item deleted", Toast.LENGTH_SHORT).show()
+                    finish()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@EditPantryItemActivity,
+                        "Failed to delete: ${e.localizedMessage ?: "unknown"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
 
@@ -88,8 +96,32 @@ class EditPantryItemActivity : AppCompatActivity() {
         }
     }
 
+    private fun prefillUi(item: PantryItem) {
+        binding.etItemName.setText(item.name)
+
+        val purchaseMillis = item.purchaseDate ?: 0L
+        if (purchaseMillis != 0L) {
+            binding.etPurchaseDate.setText(formatDate(purchaseMillis))
+        }
+
+        val expiryMillis = item.expirationDate ?: 0L
+        if (expiryMillis != 0L) {
+            binding.etExpiryDate.setText(formatDate(expiryMillis))
+        }
+
+        binding.etBarcode.setText(item.barcode)
+        if (item.price != 0.0) {
+            binding.etPrice.setText(item.price.toString())
+        }
+        binding.etCount.setText(item.quantity.toString())
+        binding.etCategory.setText(item.category)
+        binding.etBrand.setText(item.brand)
+        binding.etWeight.setText(item.weight)
+        binding.etNote.setText(item.notes)
+    }
+
     private fun saveEditedItem() {
-        if (itemId == -1L) {
+        val id = docId ?: run {
             Toast.makeText(this, "Cannot save: missing id", Toast.LENGTH_SHORT).show()
             return
         }
@@ -118,7 +150,7 @@ class EditPantryItemActivity : AppCompatActivity() {
         val notes = binding.etNote.text.toString()
 
         val updatedItem = PantryItem(
-            id = itemId,
+            id = id,                     // Firestore doc id
             name = name,
             quantity = count,
             expirationDate = expiryDate,
@@ -132,10 +164,21 @@ class EditPantryItemActivity : AppCompatActivity() {
         )
 
         lifecycleScope.launch {
-            // assumes @Insert(onConflict = REPLACE) in DAO OR you have an update(...) method
-            pantryViewModel.insert(updatedItem)
-            Toast.makeText(this@EditPantryItemActivity, "Saved ${updatedItem.name}", Toast.LENGTH_SHORT).show()
-            finish()
+            try {
+                pantryRepo.updateItem(id, updatedItem)
+                Toast.makeText(
+                    this@EditPantryItemActivity,
+                    "Saved ${updatedItem.name}",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@EditPantryItemActivity,
+                    "Failed to save: ${e.localizedMessage ?: "unknown"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
