@@ -8,38 +8,41 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import java.io.File
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import androidx.camera.core.ExperimentalGetImage
+
 
 // Helper class for CameraX operations
-// Provides utilities for camera initialization, image capture, and barcode scanning
+// - Bind preview + barcode analysis
+// - Bind preview + image capture
+// - Take a photo to a File
+@OptIn(ExperimentalGetImage::class)
+
 object CameraXHelper {
-    
-    // Initialize and bind camera preview
-    suspend fun bindCameraPreview(
+
+    /**
+     * Bind camera preview + barcode ImageAnalysis.
+     */
+    suspend fun bindPreviewWithBarcode(
         context: Context,
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
-        executor: ExecutorService
+        executor: ExecutorService,
+        onBarcodeDetected: (String) -> Unit
     ): ProcessCameraProvider {
         val cameraProvider = context.getCameraProvider()
-        
+
         val preview = Preview.Builder()
             .build()
-            .also {
-                it.setSurfaceProvider(previewView.surfaceProvider)
-            }
-        
+            .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+
+        val imageAnalysis = createImageAnalysis(onBarcodeDetected, executor)
         val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-        
-        val imageAnalysis = ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .build()
-        
+
         try {
             cameraProvider.unbindAll()
             cameraProvider.bindToLifecycle(
@@ -51,36 +54,60 @@ object CameraXHelper {
         } catch (e: Exception) {
             throw RuntimeException("Use case binding failed", e)
         }
-        
+
         return cameraProvider
     }
-    
-    // Get ProcessCameraProvider
-    private suspend fun Context.getCameraProvider(): ProcessCameraProvider = suspendCoroutine { continuation ->
-        ProcessCameraProvider.getInstance(this).also { future ->
-            future.addListener(
-                {
-                    continuation.resume(future.get())
-                },
-                ContextCompat.getMainExecutor(this)
+
+    /**
+     * Bind camera preview + ImageCapture (for taking still photos).
+     */
+    suspend fun bindPreviewAndCapture(
+        context: Context,
+        lifecycleOwner: LifecycleOwner,
+        previewView: PreviewView,
+        imageCapture: ImageCapture
+    ): ProcessCameraProvider {
+        val cameraProvider = context.getCameraProvider()
+
+        val preview = Preview.Builder()
+            .build()
+            .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+
+        val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+
+        try {
+            cameraProvider.unbindAll()
+            cameraProvider.bindToLifecycle(
+                lifecycleOwner,
+                cameraSelector,
+                preview,
+                imageCapture
             )
+        } catch (e: Exception) {
+            throw RuntimeException("Use case binding failed", e)
         }
+
+        return cameraProvider
     }
-    
-    // Create ImageCapture use case
+
+    /**
+     * Create ImageCapture use case.
+     */
     fun createImageCapture(): ImageCapture {
         return ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .build()
     }
-    
-    // Create ImageAnalysis use case for barcode scanning
+
+    /**
+     * Create ImageAnalysis use case for barcode scanning.
+     */
     fun createImageAnalysis(
         onBarcodeDetected: (String) -> Unit,
         executor: ExecutorService
     ): ImageAnalysis {
         val barcodeScanner = BarcodeScanning.getClient()
-        
+
         return ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .build()
@@ -90,8 +117,47 @@ object CameraXHelper {
                 }
             }
     }
-    
-    // Process image for barcode detection
+
+    /**
+     * Take a photo and save it to [outputFile].
+     * Calls [onResult] with the saved Uri, or null on error.
+     */
+    fun takePhoto(
+        imageCapture: ImageCapture,
+        outputFile: File,
+        executor: ExecutorService,
+        onResult: (Uri?) -> Unit
+    ) {
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(outputFile).build()
+
+        imageCapture.takePicture(
+            outputOptions,
+            executor,
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                    val savedUri = outputFileResults.savedUri ?: Uri.fromFile(outputFile)
+                    onResult(savedUri)
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    exception.printStackTrace()
+                    onResult(null)
+                }
+            }
+        )
+    }
+
+    // --- Internal helpers ---
+
+    private suspend fun Context.getCameraProvider(): ProcessCameraProvider =
+        suspendCoroutine { continuation ->
+            val future = ProcessCameraProvider.getInstance(this)
+            future.addListener(
+                { continuation.resume(future.get()) },
+                ContextCompat.getMainExecutor(this)
+            )
+        }
+
     private fun processImageProxy(
         imageProxy: ImageProxy,
         barcodeScanner: com.google.mlkit.vision.barcode.BarcodeScanner,
@@ -103,18 +169,15 @@ object CameraXHelper {
                 mediaImage,
                 imageProxy.imageInfo.rotationDegrees
             )
-            
+
             barcodeScanner.process(image)
                 .addOnSuccessListener { barcodes ->
                     for (barcode in barcodes) {
-                        // Accept any barcode with a raw value
-                        barcode.rawValue?.let { barcodeValue ->
-                            onBarcodeDetected(barcodeValue)
-                        }
+                        barcode.rawValue?.let(onBarcodeDetected)
                     }
                 }
                 .addOnFailureListener {
-                    // Handle error silently or log it
+                    // optionally log error
                 }
                 .addOnCompleteListener {
                     imageProxy.close()
@@ -124,4 +187,3 @@ object CameraXHelper {
         }
     }
 }
-

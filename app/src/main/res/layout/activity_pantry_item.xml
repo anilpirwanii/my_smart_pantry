@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    tools:context=".ManualEntryActivity">
+    tools:context=".ui.main.pantry.ManualEntryActivity">
 
 
     <com.google.android.material.appbar.AppBarLayout
@@ -34,6 +34,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:padding="16dp"
+        android:paddingTop="25dp"
         android:background="@drawable/bg_gradient_teal_orange"
         android:fillViewport="true"
         app:layout_constraintTop_toBottomOf="@id/appBarLayout"
@@ -85,14 +86,6 @@
                     app:strokeColor="@color/sp_primary"
                     app:strokeWidth="2dp"/>
             </LinearLayout>
-
-<!--            &lt;!&ndash; Camera preview &ndash;&gt;-->
-<!--            <ImageView-->
-<!--                android:id="@+id/previewView"-->
-<!--                android:layout_width="match_parent"-->
-<!--                android:layout_height="100dp"-->
-<!--                android:layout_marginTop="12dp"-->
-<!--                android:background="#000000" />-->
 
             <!-- Item Name -->
             <TextView
@@ -181,7 +174,6 @@
                     android:inputType="numberDecimal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Count -->
             <TextView
                 android:text="Count"
                 android:textStyle="bold"
