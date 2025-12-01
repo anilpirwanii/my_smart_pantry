@@ -38,18 +38,23 @@ class ReceiptScanActivity : AppCompatActivity() {
 
     private lateinit var scannedItemsAdapter: ScannedItemsAdapter
 
+
+    // Pantry and Receipt Repository for saving in collections
     private val pantryRepo = FirestorePantryRepository()
     private val receiptRepo = FirestoreReceiptRepository()
 
     // Keep the last parsed receipt so we can save it later
     private var lastParsedReceipt: ParsedReceipt? = null
 
+    // url for my backend
     private val PARSE_RECEIPT_URL =
         "https://us-central1-my-smart-pantry-836b0.cloudfunctions.net/parseReceipt"
 
     // Simple OkHttp client for calling your backend
     private val httpClient: OkHttpClient by lazy { OkHttpClient() }
 
+
+    // function to take picture of the receipt
     private val takePictureLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
@@ -63,21 +68,27 @@ class ReceiptScanActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // bind the activity to ActivityScanReceiptBinding xml
         binding = ActivityScanReceiptBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // RecyclerView + adapter for scanned items (view-only)
+        // RecyclerView + adapter for scanned items
         scannedItemsAdapter = ScannedItemsAdapter()
+
+        // bind the items to the layout
         binding.rvScannedItems.apply {
             layoutManager = LinearLayoutManager(this@ReceiptScanActivity)
             adapter = scannedItemsAdapter
         }
 
-        // Toolbar
+        // bind toolbar to the activity Toolbar
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = "Scan Receipt"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+
+        // On Click of scan button, make sure you have permissions if not get the permissions
         binding.btnScanReceipt.setOnClickListener {
             if (pantryUtils.hasPermission(this, android.Manifest.permission.CAMERA)) {
                 startCamera()
@@ -87,17 +98,21 @@ class ReceiptScanActivity : AppCompatActivity() {
             }
         }
 
+
+        // On click of cancel button finish current activity and go back to previous one
         binding.btnCancelItem.setOnClickListener {
             finish()
         }
 
-        // Save parsed receipt info + pantry items
+        // In click of save button save parsed receipt info and pantry items
         binding.btnSaveItem.setOnClickListener {
             saveParsedItemsToFirestore()
         }
     }
 
+    // camera function to take picture
     private fun startCamera() {
+        // temp Uri to save the picture to
         val file = File(getExternalFilesDir(null), tempReceiptImageName)
         tempReceiptImageUri = FileProvider.getUriForFile(
             this,
@@ -113,10 +128,8 @@ class ReceiptScanActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Read the captured image, convert to Base64, send to your Cloud Function
-     * that calls Google Document AI, then parse the JSON into a ParsedReceipt.
-     */
+    // Read the captured image, convert to Base64, send to  Cloud Function that calls Google Document AI, then parse the JSON into a ParsedReceipt.
+
     private fun sendReceiptToDocAi() {
         val uri = tempReceiptImageUri ?: run {
             Toast.makeText(this, "No image to send", Toast.LENGTH_SHORT).show()
@@ -124,11 +137,12 @@ class ReceiptScanActivity : AppCompatActivity() {
             return
         }
 
+        // use a coroutine to send image to backend
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 Log.d("DocAI", "Using uri = $uri")
 
-                // Debug meta info
+                // Query the content resolver for metadata about the file pointed to by this Uri
                 contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
@@ -141,7 +155,10 @@ class ReceiptScanActivity : AppCompatActivity() {
                     }
                 }
 
+                // Try to open an InputStream for the file pointed to by this Uri
                 val inputStream = contentResolver.openInputStream(uri) ?: run {
+
+                    // if null go back to main thread and show toast
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             this@ReceiptScanActivity,
@@ -149,7 +166,10 @@ class ReceiptScanActivity : AppCompatActivity() {
                             Toast.LENGTH_SHORT
                         ).show()
                     }
+                    // Log an error for debugging
                     Log.e("DocAI", "openInputStream() returned null")
+
+                    // Exit the coroutine early (we’re inside a launch { ... } block)
                     return@launch
                 }
 
@@ -160,8 +180,10 @@ class ReceiptScanActivity : AppCompatActivity() {
                     Log.e("DocAI", "Image bytes are empty – nothing to send")
                 }
 
-                // Show bitmap in ImageView for confirmation (main thread)
+                // Decode the raw bytes into a Bitmap so we can preview the image in the UI
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+
+                // Update the ImageView on the main thread
                 withContext(Dispatchers.Main) {
                     if (bitmap != null) {
                         binding.imgReceipt.setImageBitmap(bitmap)
@@ -170,22 +192,28 @@ class ReceiptScanActivity : AppCompatActivity() {
                     }
                 }
 
-                // Convert to Base64 (NO_WRAP = no \n)
+                // Convert to Base64
                 val imageBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
-                // Build JSON body: { "imageBase64": "..." }
+                // Build JSON body according to the API
                 val json = JSONObject().apply {
                     put("imageBase64", imageBase64)
                 }
 
+                // Create a MediaType for JSON so OkHttp knows what we're sending
                 val mediaType = "application/json; charset=utf-8".toMediaType()
+
+                // Convert the JSON object into a RequestBody
                 val body = json.toString().toRequestBody(mediaType)
 
+                // Build an HTTP POST request to  Cloud Function URL
                 val request = Request.Builder()
                     .url(PARSE_RECEIPT_URL)
                     .post(body)
                     .build()
 
+
+                // Let the user know we’re sending the receipt to the backend
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         this@ReceiptScanActivity,
@@ -194,12 +222,15 @@ class ReceiptScanActivity : AppCompatActivity() {
                     ).show()
                 }
 
-                // Call your Cloud Function
+                // Execute the HTTP request synchronously
                 val response = httpClient.newCall(request).execute()
                 val responseBody = response.body?.string()
 
+                // If HTTP status is not 2xx or body is null, treat it as an error
                 if (!response.isSuccessful || responseBody == null) {
                     Log.e("DocAI", "Backend error: code=${response.code}, body=$responseBody")
+
+                    // Show a toast on the main thread for error
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             this@ReceiptScanActivity,
@@ -207,22 +238,20 @@ class ReceiptScanActivity : AppCompatActivity() {
                             Toast.LENGTH_LONG
                         ).show()
                     }
+                    // Exit the coroutine early
                     return@launch
                 }
 
                 Log.d("DocAI", "Raw Doc AI JSON: $responseBody")
 
-                // Parse JSON into ParsedReceipt (with items)
+                // Convert the raw JSON String into ParsedReceipt
                 val parsed = parseDocAiJson(responseBody)
                 lastParsedReceipt = parsed
                 val items = parsed.items
 
-                items.forEach {
-                    Log.d("DocAI", "Parsed Item: ${it.name} | Price: ${it.price}")
-                }
-
+                // Switch to main thread to update the UI with parsed data
                 withContext(Dispatchers.Main) {
-                    // 1) Fill header fields
+                    // Fill header fields
                     binding.etStore.setText(parsed.storeName ?: "")
                     binding.etPurchaseDate.setText(parsed.purchaseDate ?: "")
                     binding.erNumItem.setText(parsed.itemCount.toString())
@@ -230,10 +259,9 @@ class ReceiptScanActivity : AppCompatActivity() {
                         parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""
                     )
 
-                    // 2) Show items in RecyclerView (view-only)
+                    // Show line items in RecyclerView
                     scannedItemsAdapter.setItems(items)
 
-                    // 3) Optional debug toast
                     val toastText = if (items.isNotEmpty()) {
                         items.joinToString("\n") { i -> "${i.name}  ${i.price}" }
                     } else {
@@ -246,7 +274,7 @@ class ReceiptScanActivity : AppCompatActivity() {
                         Toast.LENGTH_LONG
                     ).show()
                 }
-
+                    // If error show toast
             } catch (e: Exception) {
                 e.printStackTrace()
                 Log.e("DocAI", "Exception in sendReceiptToDocAi: ${e.message}")
@@ -261,20 +289,17 @@ class ReceiptScanActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Save the ParsedReceipt summary info + PantryItems to Firestore.
-     * - receipts collection: only summary fields (no line items)
-     * - pantry collection: line items, each with receiptId
-     */
+    // Save the ParsedReceipt summary info + PantryItems to Firestore.
     private fun saveParsedItemsToFirestore() {
         val parsed = lastParsedReceipt
 
+        // If nothing to save show toast
         if (parsed == null || parsed.items.isEmpty()) {
             Toast.makeText(this, "No parsed items to save", Toast.LENGTH_SHORT).show()
             return
         }
 
-        // Read/override from UI
+        // Update from UI if changed
         val storeNameFromUi = binding.etStore.text.toString().trim()
         val purchaseDateText = binding.etPurchaseDate.text.toString().trim()
         val purchaseDateMillis = if (purchaseDateText.isNotBlank()) {
@@ -283,9 +308,11 @@ class ReceiptScanActivity : AppCompatActivity() {
             0L
         }
 
+        // Fill the view with the info from parsed receipt
         val totalAmountFromUi =
             binding.etTotalPrice.text.toString().trim().toDoubleOrNull()
 
+        // save the parsed items in the receipt
         val items: List<ReceiptItem> = parsed.items
 
         // Build summary values to save in receipts collection
@@ -296,9 +323,11 @@ class ReceiptScanActivity : AppCompatActivity() {
         val summaryNetAmount = parsed.netAmount
         val summaryItemCount = items.size
 
+
+        // use coroutine to save the values
         lifecycleScope.launch {
             try {
-                // 1) Save the receipt summary (no items) and get its ID
+                // Save the receipt summary (no items) and get its ID
                 val receiptId = receiptRepo.addReceiptSummary(
                     storeName = summaryStoreName,
                     purchaseDateRaw = summaryPurchaseDate,
@@ -309,20 +338,20 @@ class ReceiptScanActivity : AppCompatActivity() {
                     itemCount = summaryItemCount
                 )
 
-                // 2) Save each pantry item, linked by this receiptId
+                // Save each pantry item, linked by this receiptId
                 items.forEach { receiptItem ->
                     val pantryItem = PantryItem(
                         name = receiptItem.name,
                         quantity = 1,
-                        expirationDate = 0L,                 // user can edit later
+                        expirationDate = 0L,
                         purchaseDate = purchaseDateMillis,
                         price = receiptItem.price,
-                        category = "",                        // can infer or edit later
+                        category = "",
                         brand = summaryStoreName,
                         weight = "",
                         notes = "Imported from receipt",
                         barcode = "",
-                        receiptId = receiptId                 // 🔗 link back to receipt
+                        receiptId = receiptId
                     )
                     pantryRepo.addItem(pantryItem)
                 }
@@ -334,6 +363,7 @@ class ReceiptScanActivity : AppCompatActivity() {
                 ).show()
                 finish()
 
+                // if error show the toast
             } catch (e: Exception) {
                 Log.e("ReceiptScan", "Error saving receipt/items", e)
                 Toast.makeText(
@@ -345,10 +375,7 @@ class ReceiptScanActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Parse Google Document AI JSON (Document object) into a ParsedReceipt.
-     * ParsedReceipt still contains items; we just don't store them in the receipt doc.
-     */
+    // Parse Google Document AI JSON (Document object) into a ParsedReceipt.
     private fun parseDocAiJson(jsonString: String): ParsedReceipt {
         val items = mutableListOf<ReceiptItem>()
 
@@ -404,7 +431,7 @@ class ReceiptScanActivity : AppCompatActivity() {
                         netAmount = parseMoneyEntity(entity)
                     }
 
-                    // ---- LINE ITEMS ----
+                    // items in the list
                     "line_item" -> {
                         val props = entity.optJSONArray("properties") ?: continue
 
@@ -450,6 +477,7 @@ class ReceiptScanActivity : AppCompatActivity() {
         )
     }
 
+    // Parse a money amount out of a Document AI entity JSON as Document AI’s JSON for money is annoying
     private fun parseMoneyEntity(entity: JSONObject): Double {
         val normalized = entity.optJSONObject("normalizedValue")
         return if (normalized != null) {
@@ -466,6 +494,7 @@ class ReceiptScanActivity : AppCompatActivity() {
         }
     }
 
+    // convert date to long to save in the firestore database
     private fun parseDateToLong(dateString: String): Long {
         return try {
             val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
@@ -475,6 +504,8 @@ class ReceiptScanActivity : AppCompatActivity() {
         }
     }
 
+
+    // if back button pressed on the toolbar finish the activity
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true

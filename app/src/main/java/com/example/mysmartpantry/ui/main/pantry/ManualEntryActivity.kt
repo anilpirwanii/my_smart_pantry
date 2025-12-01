@@ -22,41 +22,59 @@ class ManualEntryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPantryItemBinding
 
-    // Firestore repository (no Room / ViewModel here)
+    // Firestore repository
     private val pantryRepo = FirestorePantryRepository()
 
+    // temp image name to save the barcode image
     private val tempImageName = "temp_barcode_photo.jpg"
+
+    // temp image uri to get the barcode
     private var tempImageUri: Uri? = null
+
+    // Scanned barcode saved as string to pass to the API
     private var scannedBarcode: String? = null
 
+    // Function to take picture
     private val takePictureLauncher = registerForActivityResult(
+        // take picture
         ActivityResultContracts.TakePicture()
     ) { success ->
+        // if success call the parse barcode function
         if (success && tempImageUri != null) {
             parseBarcode()
+            // else show toast that the picture not taken
         } else {
             Toast.makeText(this, "Picture not taken", Toast.LENGTH_SHORT).show()
         }
     }
 
+
+    // oncreate for the activity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // bind the activity to correct xml code
         binding = ActivityPantryItemBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // bind the toolbar to the activity
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = "Add New Item"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
+        // save button to save the item entry
         binding.btnSaveItem.setOnClickListener {
             saveItem()
         }
 
+        // Do not save and finish the current activity
         binding.btnCancelItem.setOnClickListener {
             finish()
         }
 
+        // Button to scan the barcode
         binding.btnScanBarcode.setOnClickListener {
+            // check if the app has permission for camera if not get the permission
             if (pantryUtils.hasPermission(this, android.Manifest.permission.CAMERA)) {
                 startCamera()
             } else {
@@ -66,6 +84,7 @@ class ManualEntryActivity : AppCompatActivity() {
         }
     }
 
+    // camera function to take picture and save it locally
     private fun startCamera() {
         val file = File(getExternalFilesDir(null), tempImageName)
         tempImageUri = FileProvider.getUriForFile(
@@ -82,6 +101,7 @@ class ManualEntryActivity : AppCompatActivity() {
         }
     }
 
+    // parse barcode from the saved image
     private fun parseBarcode() {
         val uri = tempImageUri
         if (uri == null) {
@@ -89,6 +109,8 @@ class ManualEntryActivity : AppCompatActivity() {
             return
         }
 
+
+        // function defined in utils file for parsing barcode
         pantryUtils.scanBarcodeFromUri(
             context = this,
             imageUri = uri,
@@ -109,14 +131,19 @@ class ManualEntryActivity : AppCompatActivity() {
         )
     }
 
+
+    // after using the API to get the product info from barcode fill in the text of the UI with the response info
     private fun fillInText() {
+        // if barcode not null
         val barcode = scannedBarcode ?: return
 
+        // use a coroutine to send a request to API for info
         lifecycleScope.launch {
             try {
                 val response = ApiClient.openFoodFactsApi.getProductByBarcode(barcode)
                 val product: OpenFoodProduct? = response.product
 
+                // if the response product Json file is not null then extract info from that
                 if (product != null) {
                     val firstCategory = product.categories
                         ?.split(",")
@@ -124,19 +151,23 @@ class ManualEntryActivity : AppCompatActivity() {
                         ?.firstOrNull()
                         ?: ""
 
+                    // fill the text fields with the indo recieved
                     binding.etItemName.setText(product.product_name ?: "")
                     binding.etBrand.setText(product.brands ?: "")
                     binding.etCategory.setText(firstCategory)
                     binding.etWeight.setText(product.quantity ?: "")
+
+                    //else mention that the product is not found
                 } else {
                     Toast.makeText(
                         this@ManualEntryActivity,
-                        "Product not found",
+                        "Product not found in the collection",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
+                // if the API is not working properly show the error
             } catch (e: Exception) {
-                Log.e("OFF", "Error fetching product for barcode=$barcode", e)
+                Log.e("OFF", "API Error fetching product for barcode=$barcode", e)
                 Toast.makeText(
                     this@ManualEntryActivity,
                     "Error: ${e.localizedMessage ?: "unknown"}",
@@ -146,6 +177,7 @@ class ManualEntryActivity : AppCompatActivity() {
         }
     }
 
+    // on pressing the save button you call this function to save the item by using the info in the UI text fields
     private fun saveItem() {
         val name = binding.etItemName.text.toString().trim()
 
@@ -185,6 +217,7 @@ class ManualEntryActivity : AppCompatActivity() {
             receiptId = ""
         )
 
+        // using coroutine add the item in the firestore pantry collection
         lifecycleScope.launch {
             try {
                 pantryRepo.addItem(item)
@@ -201,6 +234,7 @@ class ManualEntryActivity : AppCompatActivity() {
         }
     }
 
+    // parse date to save long in the firestore
     private fun parseDateToLong(dateString: String): Long {
         return try {
             val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
@@ -210,6 +244,7 @@ class ManualEntryActivity : AppCompatActivity() {
         }
     }
 
+    // upon pressing back arrow in toolbar finish the activity
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true

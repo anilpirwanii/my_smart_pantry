@@ -52,7 +52,15 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
-
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/etDelAll"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Delete All"
+            android:layout_marginEnd="8dp"
+            style="@style/Widget.MaterialComponents.Button"
+            app:backgroundTint="@color/sp_primary" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/backBtn"
             android:layout_width="0dp"

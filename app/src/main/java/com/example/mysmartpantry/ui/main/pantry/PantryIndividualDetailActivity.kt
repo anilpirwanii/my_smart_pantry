@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 class PantryIndividualDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityPantryIndividualDetailBinding
+
+    // Firestore repository
     private val pantryRepo = FirestorePantryRepository()
     private lateinit var adapter: PantryIndividualAdapter
 
@@ -21,33 +23,39 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
     private lateinit var groupBrand: String
     private lateinit var groupCategory: String
 
+    // on create() for the activity do below
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // bind the activity to correct xml
         binding = ActivityPantryIndividualDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = "Item List"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         // Read group keys from Intent
         groupName = intent.getStringExtra("group_name") ?: ""
         groupBrand = intent.getStringExtra("group_brand") ?: ""
         groupCategory = intent.getStringExtra("group_category") ?: ""
 
-        // Optional title
-        title = if (groupBrand.isNotBlank())
+
+        // bind the toolbar to the activity
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title =  if (groupBrand.isNotBlank())
             "$groupName - $groupBrand"
         else
             groupName
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
 
         // RecyclerView + adapter
         adapter = PantryIndividualAdapter { selectedItem ->
+            // if an item is selected from the list, get it's id and open EditPantryItemActivity using intent
             val docId = selectedItem.id
             if (docId.isNullOrEmpty()) {
                 Toast.makeText(this, "Missing document id", Toast.LENGTH_SHORT).show()
                 return@PantryIndividualAdapter
             }
+
 
             val intent = Intent(this, EditPantryItemActivity::class.java).apply {
                 putExtra("item_id", selectedItem.id)
@@ -73,7 +81,34 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
             finish()
         }
 
-        // Collect Firestore items and filter for this group
+        binding.etDelAll.setOnClickListener {
+            val ids = adapter.currentList.mapNotNull { it.id }
+
+            if (ids.isEmpty()) {
+                Toast.makeText(this, "No items to delete", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            lifecycleScope.launch {
+                try {
+                    pantryRepo.deletePantryItems(ids)
+                    Toast.makeText(
+                        this@PantryIndividualDetailActivity,
+                        "Deleted ${ids.size} items",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    Toast.makeText(
+                        this@PantryIndividualDetailActivity,
+                        "Failed to delete items",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        // Collect Firestore items and filter for this group, using coroutine
         lifecycleScope.launch {
             pantryRepo.items.collectLatest { allItems ->
                 val today = System.currentTimeMillis()
@@ -83,12 +118,17 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
                             (item.category ?: "") == groupCategory &&
                             run {
                                 val expiry = item.expirationDate ?: 0L
-                                // Show items with no expiry or expiry >= today
                                 expiry == 0L || expiry >= today
                             }
                 }
                 adapter.submitList(filtered)
             }
         }
+    }
+
+    // back button in the toolbar to finish the activity
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
     }
 }

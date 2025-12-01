@@ -16,84 +16,84 @@ class PantryAdapter(private val onItemClicked: (PantryItem) -> Unit) :
     // Keep the full list from Firestore here (may contain duplicates)
     private var fullList: List<PantryItem> = emptyList()
 
-    /**
-     * Intercept submitList so we can:
-     * - Store the full list (with duplicates)
-     * - Build a grouped list with unique (name, brand, category)
-     *   that we actually display.
-     */
+
+
+    // list of grouped items based on item name, brand and expiry date >= today or null
     override fun submitList(list: List<PantryItem>?) {
         fullList = list ?: emptyList()
 
-        // Group by (name, brand, category)
-        val grouped = fullList
+        val today = System.currentTimeMillis()
+
+        // Only keep items whose expiry is >= today OR no expiry (0/null)
+        val activeItems = fullList.filter { item ->
+            val expiry = item.expirationDate ?: 0L
+            expiry == 0L || expiry >= today
+        }
+
+        // Group by (name, category) only
+        val grouped = activeItems
             .groupBy { item ->
-                Triple(
+                Pair(
                     item.name.orEmpty(),
-                    item.brand.orEmpty(),
                     item.category.orEmpty()
                 )
             }
             .map { (_, group) ->
-                // Just keep the first item in the group to display;
-                // count will be computed from fullList.
+                // display the first item from each group
                 group.first()
             }
 
-        // Display only the grouped list
+        // Show only grouped, non-expired items
         super.submitList(grouped)
     }
 
+    // adapter creates a new row view for the RecyclerView
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PantryViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.pantry_layout_adapter, parent, false)
         return PantryViewHolder(view)
     }
 
+    // adapter fills a row with data for a specific position in the list.
     override fun onBindViewHolder(holder: PantryViewHolder, position: Int) {
         val displayItem = getItem(position)
         val count = calculateCountFor(displayItem)
         holder.bind(displayItem, count, onItemClicked)
     }
 
-    /**
-     * Count how many items in fullList share:
-     *  - same name, category, brand
-     *  - AND have expiry >= today OR no expiry (null/0).
-     */
+    // keep count of how many items are in 1 group (name, category and expiry date)
     private fun calculateCountFor(item: PantryItem): Int {
         val today = System.currentTimeMillis()
 
         return fullList.count { other ->
+            val expiry = other.expirationDate ?: 0L
+
             other.name == item.name &&
                     other.category == item.category &&
-                    other.brand == item.brand &&
-                    run {
-                        val expiry = other.expirationDate ?: 0L
-                        expiry == 0L || expiry >= today
-                    }
+                    (expiry == 0L || expiry >= today)
         }
     }
 
+
+    // row controller for each item in the recycler view, it knows which views are in the layout and how to fill them
     class PantryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val foodItemView: TextView = itemView.findViewById(R.id.foodItem)
-        private val brandView: TextView = itemView.findViewById(R.id.brandName)
         private val countView: TextView = itemView.findViewById(R.id.tvCount)
 
         fun bind(item: PantryItem, count: Int, onItemClicked: (PantryItem) -> Unit) {
             foodItemView.text = item.name
-            brandView.text = item.brand ?: ""
             countView.text = "x$count"
 
             itemView.setOnClickListener {
                 onItemClicked(item)
             }
         }
+
     }
 
+    // let RecyclerView update only the rows that need it when you call submitList()
     class PantryComparator : DiffUtil.ItemCallback<PantryItem>() {
         override fun areItemsTheSame(oldItem: PantryItem, newItem: PantryItem): Boolean {
-            // If your Firestore PantryItem has an id/docId field, use that here.
             return oldItem.id == newItem.id
         }
 

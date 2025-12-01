@@ -15,25 +15,31 @@ class EditPantryItemActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditPantryItemBinding
 
-    // Firestore repo instead of Room/ViewModel
+    // Firestore repository
     private val pantryRepo = FirestorePantryRepository()
 
-    // Firestore document id for this item
+    // Variable to store Firestore document id for this item
     private var docId: String? = null
 
+
+    // oncreate of the activity lifecycle
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Bind the activity to the correct XML file
         binding = ActivityEditPantryItemBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Also bind the toolbar of the app
         setSupportActionBar(binding.toolbar)
         supportActionBar?.title = "Edit Item"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        // Get docId + optional name from intent
+        // Get docId + optional name from intent that was passed in from the main activity
         docId = intent.getStringExtra("item_id")
         val initialName = intent.getStringExtra("item_name") ?: ""
 
+        // If the doc ID is missing, show the below Toast to the user
         if (docId == null) {
             Toast.makeText(this, "Missing item id", Toast.LENGTH_SHORT).show()
             finish()
@@ -43,16 +49,20 @@ class EditPantryItemActivity : AppCompatActivity() {
         // Set a quick placeholder name while we load from Firestore
         binding.etItemName.setText(initialName)
 
-        // Load full item from Firestore
+        // Load item from Firestore using the docID passed by the intent
         lifecycleScope.launch {
             try {
+                // get the item instance from the firestore with all the fields
                 val item = pantryRepo.getItemOnce(docId!!)
                 if (item == null) {
                     Toast.makeText(this@EditPantryItemActivity, "Item not found", Toast.LENGTH_SHORT).show()
                     finish()
                     return@launch
                 }
+                // else if the item is not null use the prefillUi function to load info to the UI
                 prefillUi(item)
+
+                // if any exception is thrown use the below toast to show the error
             } catch (e: Exception) {
                 Toast.makeText(
                     this@EditPantryItemActivity,
@@ -63,18 +73,23 @@ class EditPantryItemActivity : AppCompatActivity() {
             }
         }
 
-        // DELETE
+        // Delete Button to delete item form the pantry collection
         binding.btnDelete.setOnClickListener {
-            val id = docId ?: run {
+            val id = docId
+
+            if (id == null){
                 Toast.makeText(this, "Cannot delete: missing id", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
+            // Start a new coroutine.
             lifecycleScope.launch {
+                // try deleting the item
                 try {
                     pantryRepo.deleteItem(id)
                     Toast.makeText(this@EditPantryItemActivity, "Item deleted", Toast.LENGTH_SHORT).show()
                     finish()
+                    // if error occurs while deleting use the below toast to let use know
                 } catch (e: Exception) {
                     Toast.makeText(
                         this@EditPantryItemActivity,
@@ -85,17 +100,19 @@ class EditPantryItemActivity : AppCompatActivity() {
             }
         }
 
-        // CANCEL
+        // If cancel button is pressed finish and go back to previous activity
         binding.btnCancelItem.setOnClickListener {
             finish()
         }
 
-        // SAVE
+        // If save Button us pressed then call the save edited item function to save the new changes to the firestore
         binding.btnSaveItem.setOnClickListener {
             saveEditedItem()
         }
     }
 
+
+    // function to fill UI from the info saved in the firestore
     private fun prefillUi(item: PantryItem) {
         binding.etItemName.setText(item.name)
 
@@ -120,8 +137,12 @@ class EditPantryItemActivity : AppCompatActivity() {
         binding.etNote.setText(item.notes)
     }
 
+
+    // save the changed fields
     private fun saveEditedItem() {
-        val id = docId ?: run {
+        val id = docId
+
+        if (id == null){
             Toast.makeText(this, "Cannot save: missing id", Toast.LENGTH_SHORT).show()
             return
         }
@@ -163,6 +184,7 @@ class EditPantryItemActivity : AppCompatActivity() {
             barcode = barcode
         )
 
+        // use coroutine to update the item so that it does not block the main thread
         lifecycleScope.launch {
             try {
                 pantryRepo.updateItem(id, updatedItem)
@@ -182,6 +204,7 @@ class EditPantryItemActivity : AppCompatActivity() {
         }
     }
 
+    // convert date to long to save to firestore
     private fun parseDateToLong(dateString: String): Long {
         return try {
             val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
@@ -191,11 +214,13 @@ class EditPantryItemActivity : AppCompatActivity() {
         }
     }
 
+    // format of the date
     private fun formatDate(millis: Long): String {
         val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         return format.format(millis)
     }
 
+    // finish when toolbar back arrow is pressed
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
