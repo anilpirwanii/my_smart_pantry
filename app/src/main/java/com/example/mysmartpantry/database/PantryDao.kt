@@ -23,4 +23,7 @@ interface PantryDao {
 
     @Query("SELECT * FROM pantry_table")
     suspend fun getAllPantryItemsOnce(): List<PantryItem>
+
+    @Query("SELECT * FROM pantry_table")
+    suspend fun getAllItemsOnce(): List<PantryItem>
 }
