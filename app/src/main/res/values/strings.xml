@@ -27,4 +27,7 @@
 
     <!-- Firebase -->
     <string name="default_web_client_id">320196852101-edlrkehfoqoututru7qhf194gjukgm3o.apps.googleusercontent.com</string>
+
+    <!-- Google Maps API Key - Replace with your actual API key -->
+    <string name="google_maps_key">AIzaSyBE2cWDZIArpv4OljVCabho_OdkIRcVDJA</string>
 </resources>

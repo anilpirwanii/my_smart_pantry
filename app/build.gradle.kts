@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.navigation.fragment.ktx)
     implementation(libs.navigation.ui.ktx)
+    implementation(libs.androidx.ui.graphics)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -118,5 +119,12 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
     implementation(libs.okhttp.logging)
+
+    // Google Maps and Places API
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.google.android.gms:play-services-location:21.0.1")
+    implementation("com.google.android.libraries.places:places:3.3.0")
+
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
 
 }

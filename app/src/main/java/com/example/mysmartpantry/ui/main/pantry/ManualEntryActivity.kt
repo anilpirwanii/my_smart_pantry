@@ -1,10 +1,12 @@
 package com.example.mysmartpantry.ui.main.pantry
 
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
@@ -33,6 +35,8 @@ class ManualEntryActivity : AppCompatActivity() {
 
     // Scanned barcode saved as string to pass to the API
     private var scannedBarcode: String? = null
+    private val purchaseCalendar = java.util.Calendar.getInstance()
+    private val expiryCalendar = java.util.Calendar.getInstance()
 
     // Function to take picture
     private val takePictureLauncher = registerForActivityResult(
@@ -72,6 +76,10 @@ class ManualEntryActivity : AppCompatActivity() {
             finish()
         }
 
+        setupDatePicker(binding.etPurchaseDate, purchaseCalendar, restrictToFuture = false)
+        setupDatePicker(binding.etExpiryDate, expiryCalendar, restrictToFuture = true)
+
+
         // Button to scan the barcode
         binding.btnScanBarcode.setOnClickListener {
             // check if the app has permission for camera if not get the permission
@@ -98,6 +106,40 @@ class ManualEntryActivity : AppCompatActivity() {
             takePictureLauncher.launch(uri)
         } else {
             Toast.makeText(this, "Unable to create image file", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun setupDatePicker(
+        editText: android.widget.EditText,
+        calendar: java.util.Calendar,
+        restrictToFuture: Boolean = false // <--- New Parameter
+    ) {
+        editText.focusable = android.view.View.NOT_FOCUSABLE
+        editText.isClickable = true
+        editText.isFocusable = false
+
+        editText.setOnClickListener {
+            // Create the dialog
+            val dialog = android.app.DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    calendar.set(java.util.Calendar.YEAR, year)
+                    calendar.set(java.util.Calendar.MONTH, month)
+                    calendar.set(java.util.Calendar.DAY_OF_MONTH, day)
+                    val sdf = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.US)
+                    editText.setText(sdf.format(calendar.time))
+                },
+                calendar.get(java.util.Calendar.YEAR),
+                calendar.get(java.util.Calendar.MONTH),
+                calendar.get(java.util.Calendar.DAY_OF_MONTH)
+            )
+
+            if (restrictToFuture) {
+                dialog.datePicker.minDate = System.currentTimeMillis() - 1000
+            }
+
+            dialog.show()
         }
     }
 
@@ -189,13 +231,8 @@ class ManualEntryActivity : AppCompatActivity() {
         val price = binding.etPrice.text.toString().toDoubleOrNull() ?: 0.0
         val count = binding.etCount.text.toString().toIntOrNull() ?: 1
 
-        val purchaseDate = binding.etPurchaseDate.text.toString()
-            .takeIf { it.isNotBlank() }
-            ?.let { parseDateToLong(it) } ?: 0L
-
-        val expiryDate = binding.etExpiryDate.text.toString()
-            .takeIf { it.isNotBlank() }
-            ?.let { parseDateToLong(it) } ?: 0L
+        val purchaseDate = if (binding.etPurchaseDate.text.toString().isBlank()) 0L else purchaseCalendar.timeInMillis
+        val expiryDate = if (binding.etExpiryDate.text.toString().isBlank()) 0L else expiryCalendar.timeInMillis
 
         val barcode = binding.etBarcode.text.toString()
         val category = binding.etCategory.text.toString()

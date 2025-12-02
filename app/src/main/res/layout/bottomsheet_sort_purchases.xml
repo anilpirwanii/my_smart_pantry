@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tvSortTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Sort Purchases"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:paddingBottom="12dp"
+        android:textColor="?attr/colorOnSurface" />
+
+    <RadioGroup
+        android:id="@+id/radioSortGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <RadioButton
+            android:id="@+id/radioDateDesc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Newest first" />
+
+        <RadioButton
+            android:id="@+id/radioDateAsc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Oldest first" />
+
+        <RadioButton
+            android:id="@+id/radioAmountDesc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Largest amount" />
+
+        <RadioButton
+            android:id="@+id/radioAmountAsc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Smallest amount" />
+
+        <RadioButton
+            android:id="@+id/radioCategoryAsc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Store A → Z" />
+
+        <RadioButton
+            android:id="@+id/radioCategoryDesc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Store Z → A" />
+    </RadioGroup>
+
+</LinearLayout>
