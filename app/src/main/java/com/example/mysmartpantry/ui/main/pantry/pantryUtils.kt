@@ -63,6 +63,8 @@ object pantryUtils {
         var ret = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
         return ret
     }
+
+    // function to retrieve the barcode number from the image
     fun scanBarcodeFromUri(
         context: Context,
         imageUri: Uri,
@@ -70,8 +72,10 @@ object pantryUtils {
         onError: (Exception) -> Unit = {}
     ) {
         try {
+            // Convert the image at the given Uri into an ML Kit InputImage
             val image = InputImage.fromFilePath(context, imageUri)
 
+            // Configure which barcode formats we want ML Kit to detect
             val options = BarcodeScannerOptions.Builder()
                 .setBarcodeFormats(
                     Barcode.FORMAT_EAN_13,
@@ -85,14 +89,15 @@ object pantryUtils {
 
             val scanner = BarcodeScanning.getClient(options)
 
+            // Start processing the image asynchronously
             scanner.process(image)
                 .addOnSuccessListener { barcodes ->
                     if (barcodes.isNotEmpty()) {
                         val first = barcodes[0]
-                        val value = first.rawValue   // ← barcode number
-                        onResult(value)              // may be null
+                        val value = first.rawValue
+                        onResult(value)
                     } else {
-                        onResult(null)               // nothing found
+                        onResult(null)
                     }
                 }
                 .addOnFailureListener { e ->

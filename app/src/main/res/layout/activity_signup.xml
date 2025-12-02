@@ -7,10 +7,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".SignupActivity"
-    android:background="@drawable/background"
+    android:background="@drawable/bg_gradient_teal_orange"
     android:orientation="vertical"
     android:gravity="center">
 
+    <ImageView
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:src="@drawable/mysmartpantry"
+        android:contentDescription="@string/app_name"
+        android:layout_marginBottom="20dp"
+        android:scaleType="fitCenter" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -20,8 +27,6 @@
         android:textColor="?attr/colorOnSurface"
         android:textSize="38dp"
         android:paddingBottom="10dp"
-        android:drawableLeft="@drawable/outline_pantry"
-        android:drawableTint="?attr/colorPrimary"
         android:textStyle="bold"/>
 
     <androidx.cardview.widget.CardView

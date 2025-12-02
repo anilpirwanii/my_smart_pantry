@@ -35,14 +35,27 @@ class AddPurchaseBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 
-        binding.tvDate.text = formatDate(selectedDate)
+        val isEditing = arguments?.getBoolean("edit_mode") ?: false
+
+        if (isEditing) {
+            binding.etStore.setText(arguments?.getString("store") ?: "")
+            binding.etCategory.setText(arguments?.getString("category") ?: "")
+            binding.etAmount.setText(arguments?.getDouble("amount").toString())
+            selectedDate = arguments?.getLong("date") ?: System.currentTimeMillis()
+            binding.tvDate.text = formatDate(selectedDate)
+
+            binding.btnSave.text = "Update Purchase"
+        } else {
+            binding.tvDate.text = formatDate(selectedDate)
+        }
 
         binding.btnChangeDate.setOnClickListener {
             openDatePicker()
         }
 
         binding.btnSave.setOnClickListener {
-            savePurchase()
+            if (isEditing) updatePurchase()
+            else savePurchase()
         }
     }
 
@@ -63,6 +76,38 @@ class AddPurchaseBottomSheet : BottomSheetDialogFragment() {
             c.get(Calendar.DAY_OF_MONTH)
         ).show()
     }
+
+    private fun updatePurchase() {
+        val store = binding.etStore.text.toString().trim()
+        val amountStr = binding.etAmount.text.toString().trim()
+        val category = binding.etCategory.text.toString().trim()
+        val uid = auth.currentUser?.uid ?: return
+
+        if (store.isEmpty() || amountStr.isEmpty()) {
+            return
+        }
+
+        val amount = amountStr.toDouble()
+
+        val pantryId = arguments?.getString("pantryId")
+        val id = arguments?.getString("id") ?: return
+
+        val updated = Purchase(
+            userId = uid,
+            store = store,
+            category = category,
+            amount = amount,
+            date = selectedDate,
+            pantryId = pantryId
+        )
+
+        lifecycleScope.launch {
+            repo.updatePurchase(id, updated)
+            setFragmentResult("purchase_updated", Bundle())
+            dismiss()
+        }
+    }
+
 
     private fun savePurchase() {
         val store = binding.etStore.text.toString().trim()

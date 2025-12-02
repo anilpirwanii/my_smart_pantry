@@ -31,10 +31,6 @@ android {
             "GEMINI_API_KEY",
             "\"${localProperties.getProperty("GEMINI_API_KEY")}\""
         )
-        buildConfigField("String", "VERYFI_CLIENT_ID", "\"$VERYFI_CLIENT_ID\"")
-        buildConfigField("String", "VERYFI_CLIENT_SECRET", "\"$VERYFI_CLIENT_SECRET\"")
-        buildConfigField("String", "VERYFI_USERNAME", "\"$VERYFI_USERNAME\"")
-        buildConfigField("String", "VERYFI_API_KEY", "\"$VERYFI_API_KEY\"")
     }
     buildTypes {
         release {
@@ -77,6 +73,7 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.navigation.fragment.ktx)
     implementation(libs.navigation.ui.ktx)
+    implementation(libs.androidx.ui.graphics)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -119,11 +116,15 @@ dependencies {
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+    implementation(libs.okhttp.logging)
 
-    //
-    implementation("com.veryfi:veryfi-android:1.0.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    // Google Maps and Places API
+    implementation("com.google.android.gms:play-services-maps:18.2.0")
+    implementation("com.google.android.gms:play-services-location:21.0.1")
+    implementation("com.google.android.libraries.places:places:3.3.0")
+
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
 
 }

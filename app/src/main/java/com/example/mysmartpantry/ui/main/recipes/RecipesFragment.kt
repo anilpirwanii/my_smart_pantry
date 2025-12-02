@@ -13,10 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.BuildConfig
 import com.example.mysmartpantry.R
-import com.example.mysmartpantry.data.remote.FirestorePantryRepository // 1. New Import
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository
 import com.example.mysmartpantry.data.remote.FirestoreSettingsRepository
 import com.example.mysmartpantry.data.remote.FirestoreUserRepository
-import com.example.mysmartpantry.database.PantryItem
 import com.example.mysmartpantry.domain.DietaryPrefs
 import com.example.mysmartpantry.domain.SavedRecipe
 import com.example.mysmartpantry.ui.settings.SettingsViewModel
@@ -28,7 +27,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-
+import com.example.mysmartpantry.data.remote.PantryItem
 class RecipesFragment : Fragment(R.layout.fragment_recipes) {
 
     private lateinit var recyclerView: RecyclerView
