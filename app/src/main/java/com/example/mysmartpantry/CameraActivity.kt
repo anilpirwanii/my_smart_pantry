@@ -115,14 +115,28 @@ class CameraActivity : AppCompatActivity() {
             val provider = cameraProviderFuture.get()
             cameraProvider = provider
             
-            // Preview
-            val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(binding.previewView.surfaceProvider)
+            // Get display rotation from PreviewView (handles rotation automatically)
+            val rotation = binding.previewView.display?.rotation ?: windowManager.defaultDisplay.rotation
+            
+            // Convert display rotation to degrees
+            val rotationDegrees = when (rotation) {
+                android.view.Surface.ROTATION_0 -> 0
+                android.view.Surface.ROTATION_90 -> 90
+                android.view.Surface.ROTATION_180 -> 180
+                android.view.Surface.ROTATION_270 -> 270
+                else -> 0
             }
             
-            // ImageCapture for photo mode
+            // Preview - PreviewView handles rotation automatically, but we set it for consistency
+            val preview = Preview.Builder()
+                .setTargetRotation(rotationDegrees)
+                .build().also {
+                    it.setSurfaceProvider(binding.previewView.surfaceProvider)
+                }
+            
+            // ImageCapture for photo mode - must set target rotation to prevent sideways images
             if (cameraMode == MODE_PHOTO) {
-                imageCapture = CameraXHelper.createImageCapture()
+                imageCapture = CameraXHelper.createImageCapture(rotationDegrees)
             }
             
             // ImageAnalysis for barcode mode

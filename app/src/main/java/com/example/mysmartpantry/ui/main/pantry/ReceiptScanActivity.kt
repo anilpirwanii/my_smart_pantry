@@ -1,6 +1,6 @@
 package com.example.mysmartpantry.ui.main.pantry
 
-import android.graphics.BitmapFactory
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
@@ -9,9 +9,10 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.bumptech.glide.Glide
+import com.example.mysmartpantry.CameraActivity
 import com.example.mysmartpantry.data.remote.FirestorePantryRepository
 import com.example.mysmartpantry.data.remote.FirestoreReceiptRepository
 import com.example.mysmartpantry.data.remote.PantryItem
@@ -26,14 +27,12 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 class ReceiptScanActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScanReceiptBinding
-    private val tempReceiptImageName = "temp_receipt_photo.jpg"
     private val purchaseCalendar = java.util.Calendar.getInstance()
     private var tempReceiptImageUri: Uri? = null
 
@@ -55,15 +54,22 @@ class ReceiptScanActivity : AppCompatActivity() {
     private val httpClient: OkHttpClient by lazy { OkHttpClient() }
 
 
-    // function to take picture of the receipt
-    private val takePictureLauncher = registerForActivityResult(
-        ActivityResultContracts.TakePicture()
-    ) { success ->
-        if (success && tempReceiptImageUri != null) {
-            binding.imgReceipt.setImageURI(tempReceiptImageUri)
-            sendReceiptToDocAi()
-        } else {
-            Toast.makeText(this, "Picture not taken", Toast.LENGTH_SHORT).show()
+    // Activity result launcher for CameraActivity (CameraX)
+    private val cameraActivityLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val photoUriString = result.data?.getStringExtra(CameraActivity.EXTRA_PHOTO_URI)
+            if (photoUriString != null) {
+                tempReceiptImageUri = Uri.parse(photoUriString)
+                // Use Glide to load image with proper EXIF orientation handling
+                Glide.with(this)
+                    .load(tempReceiptImageUri)
+                    .into(binding.imgReceipt)
+                sendReceiptToDocAi()
+            } else {
+                Toast.makeText(this, "No photo captured", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -110,14 +116,12 @@ class ReceiptScanActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
 
-        // On Click of scan button, make sure you have permissions if not get the permissions
+        // On Click of scan button, launch CameraActivity (CameraX) for photo capture
         binding.btnScanReceipt.setOnClickListener {
-            if (pantryUtils.hasPermission(this, android.Manifest.permission.CAMERA)) {
-                startCamera()
-            } else {
-                Toast.makeText(this, "Camera permission required", Toast.LENGTH_SHORT).show()
-                pantryUtils.checkPermissions(this)
+            val intent = Intent(this, CameraActivity::class.java).apply {
+                putExtra(CameraActivity.EXTRA_MODE, CameraActivity.MODE_PHOTO)
             }
+            cameraActivityLauncher.launch(intent)
         }
 
 
@@ -132,23 +136,6 @@ class ReceiptScanActivity : AppCompatActivity() {
         }
     }
 
-    // camera function to take picture
-    private fun startCamera() {
-        // temp Uri to save the picture to
-        val file = File(getExternalFilesDir(null), tempReceiptImageName)
-        tempReceiptImageUri = FileProvider.getUriForFile(
-            this,
-            "${packageName}.fileprovider",
-            file
-        )
-
-        val uri = tempReceiptImageUri
-        if (uri != null) {
-            takePictureLauncher.launch(uri)
-        } else {
-            Toast.makeText(this, "Unable to create image file", Toast.LENGTH_SHORT).show()
-        }
-    }
 
     // Read the captured image, convert to Base64, send to  Cloud Function that calls Google Document AI, then parse the JSON into a ParsedReceipt.
 
@@ -200,18 +187,6 @@ class ReceiptScanActivity : AppCompatActivity() {
 
                 if (bytes.isEmpty()) {
                     Log.e("DocAI", "Image bytes are empty – nothing to send")
-                }
-
-                // Decode the raw bytes into a Bitmap so we can preview the image in the UI
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-
-                // Update the ImageView on the main thread
-                withContext(Dispatchers.Main) {
-                    if (bitmap != null) {
-                        binding.imgReceipt.setImageBitmap(bitmap)
-                    } else {
-                        Log.e("DocAI", "BitmapFactory.decodeByteArray returned null")
-                    }
                 }
 
                 // Convert to Base64

@@ -92,10 +92,12 @@ object CameraXHelper {
 
     /**
      * Create ImageCapture use case.
+     * @param targetRotation The rotation that the image should be captured at (0, 90, 180, 270)
      */
-    fun createImageCapture(): ImageCapture {
+    fun createImageCapture(targetRotation: Int = 0): ImageCapture {
         return ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+            .setTargetRotation(targetRotation)
             .build()
     }
 
