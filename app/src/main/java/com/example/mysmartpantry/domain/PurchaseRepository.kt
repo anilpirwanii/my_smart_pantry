@@ -1,7 +1,5 @@
 package com.example.mysmartpantry.domain
 
-import kotlinx.coroutines.flow.StateFlow
-
 interface PurchaseRepository {
     suspend fun addPurchase(purchase: Purchase)
     suspend fun getPurchasesForCurrentMonth(): List<PurchaseItem>
