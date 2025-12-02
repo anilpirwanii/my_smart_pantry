@@ -42,6 +42,55 @@ class FirestorePurchaseRepository(
         }
     }
 
+    override suspend fun getMonthlyTotals(): List<Double> {
+        val uid = auth.currentUser?.uid ?: return List(12) { 0.0 }
+
+        val now = Calendar.getInstance()
+        val year = now.get(Calendar.YEAR)
+
+        val startOfYear = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, Calendar.JANUARY)
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val endOfYear = Calendar.getInstance().apply {
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, Calendar.DECEMBER)
+            set(Calendar.DAY_OF_MONTH, 31)
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+
+        val snap = db.collection("purchases")
+            .whereEqualTo("userId", uid)
+            .whereGreaterThanOrEqualTo("date", startOfYear)
+            .whereLessThanOrEqualTo("date", endOfYear)
+            .get()
+            .await()
+
+        val totals = MutableList(12) { 0.0 }
+
+        for (doc in snap.documents) {
+            val amount = doc.getDouble("amount") ?: 0.0
+            val date = doc.getLong("date") ?: continue
+
+            val cal = Calendar.getInstance()
+            cal.timeInMillis = date
+            val month = cal.get(Calendar.MONTH)
+
+            totals[month] += amount
+        }
+
+        return totals
+    }
+
     override suspend fun getAllPurchases(): List<Purchase> {
         val uid = auth.currentUser?.uid ?: return emptyList()
 

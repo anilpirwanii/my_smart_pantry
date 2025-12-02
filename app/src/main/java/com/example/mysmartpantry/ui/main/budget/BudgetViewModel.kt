@@ -20,6 +20,12 @@ class BudgetViewModel(
     val limit = MutableLiveData<Double>()
     val purchases = MutableLiveData<List<PurchaseItem>>()
     private val _sortMode = MutableLiveData(SortMode.DATE_DESC)
+    val monthlyTotals = MutableLiveData<List<Double>>()
+
+    fun loadMonthlyTotals() = viewModelScope.launch {
+        monthlyTotals.value = purchaseRepo.getMonthlyTotals()
+    }
+
 
     fun loadBudget() = viewModelScope.launch {
         val budgetLimit = budgetRepo.getBudget()

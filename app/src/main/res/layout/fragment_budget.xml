@@ -20,24 +20,17 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:contentPadding="16dp">
+                android:layout_marginTop="4dp"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="5dp"
+                app:cardUseCompatPadding="true"
+                app:cardBackgroundColor="@color/white">
 
                 <LinearLayout
-                    android:orientation="vertical"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:id="@+id/tvThisMonth"
-                        android:text="This Month"
-                        android:textStyle="bold"
-                        android:textSize="14sp"
-                        android:textColor="?attr/colorOnSurface"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -46,62 +39,79 @@
                         android:gravity="center_vertical">
 
                         <TextView
-                            android:id="@+id/tvRemaining"
-                            android:text="$0 Remaining"
+                            android:id="@+id/tvThisMonth"
+                            android:text="This Month"
                             android:textStyle="bold"
-                            android:textSize="20sp"
-                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="16sp"
+                            android:textColor="@color/black"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"/>
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSetBudget"
+                            android:id="@+id/btnPurchaseHistory"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Set Budget"
-                            android:textColor="@color/sp_primary"
-                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                            app:strokeColor="@color/sp_primary"
-                            app:backgroundTint="@android:color/transparent"/>
-
+                            android:layout_height="40dp"
+                            android:text="History"
+                            android:textSize="12sp"
+                            android:paddingHorizontal="16dp"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvRemaining"
+                        android:text="$0 Remaining"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/black"
+                        android:layout_marginTop="12dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"/>
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/budgetProgress"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="6dp"
                         android:layout_marginTop="12dp"
-                        android:indeterminate="false"
-                        app:trackThickness="10dp"
-                        app:trackCornerRadius="8dp"/>
+                        app:trackCornerRadius="20dp"
+                        app:trackThickness="6dp"
+                        app:indicatorColor="@color/sp_primary"/>
 
                     <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_marginTop="12dp"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/tvSpent"
-                            android:text="Spent: $0"
+                            android:text="$0 Spent"
                             android:textSize="14sp"
-                            android:textColor="?attr/colorOnSurface"
+                            android:textColor="@color/black"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"/>
 
                         <TextView
                             android:id="@+id/tvLimit"
-                            android:text="Limit: $0"
+                            android:text="$0 Limit"
                             android:textSize="14sp"
-                            android:textColor="?attr/colorOnSurface"
+                            android:textColor="@color/black"
                             android:gravity="end"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"/>
                     </LinearLayout>
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSetBudget"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="16dp"
+                        android:text="Set Budget"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:textColor="@color/sp_primary"
+                        app:strokeColor="@color/sp_primary"/>
                 </LinearLayout>
 
             </com.google.android.material.card.MaterialCardView>
@@ -111,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginTop="16dp">
+                android:layout_marginTop="5dp">
 
                 <TextView
                     android:id="@+id/tvRecentPurchases"
