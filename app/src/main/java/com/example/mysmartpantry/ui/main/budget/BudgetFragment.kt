@@ -63,6 +63,12 @@ class BudgetFragment : Fragment() {
             SortPurchasesBottomSheet().show(parentFragmentManager, "SortPurchases")
         }
 
+        binding.btnPurchaseHistory.setOnClickListener {
+            val sheet = MonthlyHistoryBottomSheet()
+            sheet.show(parentFragmentManager, "HistorySheet")
+        }
+
+
         parentFragmentManager.setFragmentResultListener(
             "budget_updated",
             viewLifecycleOwner
