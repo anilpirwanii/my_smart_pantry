@@ -20,42 +20,35 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
     private lateinit var adapter: PantryIndividualAdapter
 
     private lateinit var groupName: String
-    private lateinit var groupBrand: String
     private lateinit var groupCategory: String
+    private var groupBrand: String? = null   // still read, but not used for filtering
 
-    // on create() for the activity do below
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // bind the activity to correct xml
+        // Bind the activity to correct XML
         binding = ActivityPantryIndividualDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-
         // Read group keys from Intent
         groupName = intent.getStringExtra("group_name") ?: ""
-        groupBrand = intent.getStringExtra("group_brand") ?: ""
+        groupBrand = intent.getStringExtra("group_brand")
         groupCategory = intent.getStringExtra("group_category") ?: ""
 
-
-        // bind the toolbar to the activity
+        // Bind the toolbar to the activity
         setSupportActionBar(binding.toolbar)
-        supportActionBar?.title =  if (groupBrand.isNotBlank())
-            "$groupName - $groupBrand"
-        else
-            groupName
+        // Title now only based on item name (no longer brand-specific)
+        supportActionBar?.title = groupName
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-
 
         // RecyclerView + adapter
         adapter = PantryIndividualAdapter { selectedItem ->
-            // if an item is selected from the list, get it's id and open EditPantryItemActivity using intent
+            // If an item is selected from the list, get its id and open EditPantryItemActivity using intent
             val docId = selectedItem.id
             if (docId.isNullOrEmpty()) {
                 Toast.makeText(this, "Missing document id", Toast.LENGTH_SHORT).show()
                 return@PantryIndividualAdapter
             }
-
 
             val intent = Intent(this, EditPantryItemActivity::class.java).apply {
                 putExtra("item_id", selectedItem.id)
@@ -81,6 +74,7 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
             finish()
         }
 
+        // Delete all items currently in this list
         binding.etDelAll.setOnClickListener {
             val ids = adapter.currentList.mapNotNull { it.id }
 
@@ -108,13 +102,12 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
             }
         }
 
-        // Collect Firestore items and filter for this group, using coroutine
+        // Collect Firestore items and filter for this group (by name + category only), using coroutine
         lifecycleScope.launch {
             pantryRepo.items.collectLatest { allItems ->
                 val today = System.currentTimeMillis()
                 val filtered = allItems.filter { item ->
                     (item.name ?: "") == groupName &&
-                            (item.brand ?: "") == groupBrand &&
                             (item.category ?: "") == groupCategory &&
                             run {
                                 val expiry = item.expirationDate ?: 0L

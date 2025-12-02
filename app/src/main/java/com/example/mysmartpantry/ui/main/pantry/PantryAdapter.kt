@@ -65,13 +65,17 @@ class PantryAdapter(private val onItemClicked: (PantryItem) -> Unit) :
     private fun calculateCountFor(item: PantryItem): Int {
         val today = System.currentTimeMillis()
 
-        return fullList.count { other ->
-            val expiry = other.expirationDate ?: 0L
-
-            other.name == item.name &&
-                    other.category == item.category &&
-                    (expiry == 0L || expiry >= today)
-        }
+        return fullList
+            .filter { other ->
+                val expiry = other.expirationDate ?: 0L
+                other.name == item.name &&
+                        other.category == item.category &&
+                        (expiry == 0L || expiry >= today)
+            }
+            .sumOf { other ->
+                // handle possible null quantity: treat null as 1
+                other.quantity ?: 1
+            }
     }
 
 

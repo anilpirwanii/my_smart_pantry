@@ -18,17 +18,37 @@ class PantryIndividualAdapter(
     private val onItemClicked: (PantryItem) -> Unit
 ) : ListAdapter<PantryItem, PantryIndividualAdapter.PantryIndividualViewHolder>(DiffCallback) {
 
-    // Called when RecyclerView needs a new ViewHolder, inflate the row layout and wrap it in a PantryIndividualViewHolder.
+    // Intercept submitList so we can to sort items based on category, name and expiry date
+    override fun submitList(list: List<PantryItem>?) {
+        val today = System.currentTimeMillis()
+
+        val filteredAndSorted = list.orEmpty()
+            // only items with expiry >= today or no expiry
+            .filter { item ->
+                val expiry = item.expirationDate ?: 0L
+                expiry == 0L || expiry >= today
+            }
+            // sort/group by name, then category, then expiry (earliest first)
+            .sortedWith(
+                compareBy<PantryItem> { it.name.orEmpty() }
+                    .thenBy { it.category.orEmpty() }
+                    .thenBy { it.expirationDate ?: Long.MAX_VALUE }
+            )
+
+        super.submitList(filteredAndSorted)
+    }
+
+    // Called when RecyclerView needs a new ViewHolder
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PantryIndividualViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.pantry_adapter2, parent, false)
         return PantryIndividualViewHolder(view)
     }
 
-    // Called when RecyclerView wants to display data at a given position, get the PantryItem for that position and bind it to the ViewHolder.
+    // Bind the item at this position
     override fun onBindViewHolder(holder: PantryIndividualViewHolder, position: Int) {
-        val item = getItem(position)          // Item from the current list
-        holder.bind(item, onItemClicked)      // Fill views + set click listener
+        val item = getItem(position)
+        holder.bind(item, onItemClicked)
     }
 
     // row controller for each item in the recycler view, it knows which views are in the layout and how to fill them
@@ -43,22 +63,18 @@ class PantryIndividualAdapter(
         // TextView for expiry date (using TextView instead of EditText)
         private val expiryView: TextView = itemView.findViewById(R.id.etExpiryDate)
 
-
         // Bind a PantryItem to the row views and attach the click listener.
-
         fun bind(item: PantryItem, onItemClicked: (PantryItem) -> Unit) {
             foodItemView.text = item.name ?: ""
             brandView.text = item.brand ?: ""
-
             expiryView.text = formatExpiry(item.expirationDate)
 
-            // Handle row click by forwarding the clicked item to the caller
             itemView.setOnClickListener {
                 onItemClicked(item)
             }
         }
 
-        // Convert a nullable expiry timestamp (millis) into a human-readable
+        // Convert a nullable expiry timestamp (millis) into a human-readable string
         private fun formatExpiry(expiryMillis: Long?): String {
             return if (expiryMillis != null && expiryMillis > 0L) {
                 val date = Date(expiryMillis)
