@@ -11,6 +11,7 @@ import kotlinx.coroutines.tasks.await
 class FirestorePantryRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+
 ) {
 
     // users/{uid}/pantryItems collection
@@ -18,9 +19,7 @@ class FirestorePantryRepository(
         .document(auth.currentUser?.uid ?: error("Not signed in"))
         .collection("pantryItems")
 
-    /**
-     * Live stream of all pantry items for the current user.
-     */
+    // Live stream of all pantry items for the current user.
     val items: Flow<List<PantryItem>> = callbackFlow {
         val reg = col().addSnapshotListener { snap, e ->
             if (e != null) {
@@ -34,39 +33,45 @@ class FirestorePantryRepository(
         awaitClose { reg.remove() }
     }
 
-    /**
-     * Add a new item (used by ManualEntryActivity).
-     */
+    // adding a new item in the Pantry collection
     suspend fun addItem(item: PantryItem) {
         col().add(item.toFirestoreMap()).await()
     }
 
-    /**
-     * Update an existing item by its document ID.
-     * (You'll use this later when you hook up editing.)
-     */
+    // Update an existing item in the Pantry collection
     suspend fun updateItem(docId: String, item: PantryItem) {
         col().document(docId).set(item.toFirestoreMap()).await()
     }
 
-    /**
-     * Delete an item by document ID.
-     */
+    // Delete an item in the pantry
     suspend fun deleteItem(docId: String) {
         col().document(docId).delete().await()
     }
 
-    /**
-     * Optionally fetch a single item once.
-     */
+    // Get an item from collection based on the ID
     suspend fun getItemOnce(docId: String): PantryItem? {
         val snap = col().document(docId).get().await()
         return snap.toPantryItemOrNull()
     }
+
+    // Batch delete multiple pantry items
+    suspend fun deletePantryItems(ids: List<String>) {
+        // Start a new write batch on this Firestore instance
+        val batch = db.batch()
+
+        // For each id, add a delete operation to the batch
+        ids.forEach { id ->
+            val docRef = col().document(id)
+            batch.delete(docRef)
+        }
+
+        // Commit the batch and suspend until it completes
+        batch.commit().await()
+    }
+
 }
 
-/* ---------- Mapping helpers ---------- */
-
+// Data object of Pantry object to help mapping to firestore the values
 private fun PantryItem.toFirestoreMap(): Map<String, Any?> = mapOf(
     "name" to name,
     "quantity" to quantity,
@@ -81,6 +86,7 @@ private fun PantryItem.toFirestoreMap(): Map<String, Any?> = mapOf(
     "receiptId" to receiptId
 )
 
+// extension function on DocumentSnapshot to turn a single Firestore document into your PantryItem data class
 private fun DocumentSnapshot.toPantryItemOrNull(): PantryItem? {
     val name = getString("name") ?: return null
     val quantity = getLong("quantity")?.toInt() ?: 1
@@ -108,4 +114,5 @@ private fun DocumentSnapshot.toPantryItemOrNull(): PantryItem? {
         barcode = barcode,
         receiptId = receiptId
     )
+
 }

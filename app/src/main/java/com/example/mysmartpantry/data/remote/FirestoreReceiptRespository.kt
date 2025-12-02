@@ -14,13 +14,11 @@ class FirestoreReceiptRepository(
         .document(auth.currentUser?.uid ?: error("Not signed in"))
         .collection("receipts")
 
-    /**
-     * Save only the summary fields of a receipt and return the new document id.
-     */
+    // Save only the summary fields of a receipt and return the new document id.
     suspend fun addReceiptSummary(
         storeName: String?,
-        purchaseDateRaw: String?,   // e.g. "12/03/2019"
-        purchaseDateMillis: Long,   // for sorting / querying
+        purchaseDateRaw: String?,
+        purchaseDateMillis: Long,
         totalAmount: Double?,
         totalTax: Double?,
         netAmount: Double?,
@@ -41,5 +39,4 @@ class FirestoreReceiptRepository(
         return docRef.id
     }
 
-    // Later: getReceipts(), getReceipt(id), etc.
 }

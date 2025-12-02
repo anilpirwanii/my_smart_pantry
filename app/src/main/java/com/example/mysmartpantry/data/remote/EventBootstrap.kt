@@ -1,7 +1,6 @@
 package com.example.mysmartpantry.data.remote
 
 import android.util.Log
-import com.example.mysmartpantry.database.PantryItem
 import com.example.mysmartpantry.domain.Purchase
 import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
@@ -29,40 +28,40 @@ object EventBootstrap {
                                 ?: System.currentTimeMillis()
                         )
 
-                        createPurchaseFromPantry(db, userId, item, pantryId)
+//                        createPurchaseFromPantry(db, userId, item, pantryId)
                     }
                 }
             }
     }
 
-    private fun createPurchaseFromPantry(
-        db: FirebaseFirestore,
-        userId: String,
-        item: PantryItem,
-        pantryId: String
-    ) {
-
-        db.collection("purchases")
-            .whereEqualTo("pantryId", pantryId)
-            .limit(1)
-            .get()
-            .addOnSuccessListener { snap ->
-
-                if (!snap.isEmpty) return@addOnSuccessListener
-
-                val purchase = Purchase(
-                    store = item.brand,
-                    category = listOf(item.category, item.name)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" - "),
-                    date = item.purchaseDate,
-                    amount = item.price,
-                    userId = userId,
-                    pantryId = pantryId
-                )
-
-                db.collection("purchases")
-                    .add(purchase)
-            }
-    }
+//    private fun createPurchaseFromPantry(
+//        db: FirebaseFirestore,
+//        userId: String,
+//        item: PantryItem,
+//        pantryId: String
+//    ) {
+//
+//        db.collection("purchases")
+//            .whereEqualTo("pantryId", pantryId)
+//            .limit(1)
+//            .get()
+//            .addOnSuccessListener { snap ->
+//
+//                if (!snap.isEmpty) return@addOnSuccessListener
+//
+//                val purchase = Purchase(
+//                    store = item.brand,
+//                    category = listOf(item.category, item.name)
+//                        .filter { it.isNotBlank() }
+//                        .joinToString(" - "),
+//                    date = item.purchaseDate,
+//                    amount = item.price,
+//                    userId = userId,
+//                    pantryId = pantryId
+//                )
+//
+//                db.collection("purchases")
+//                    .add(purchase)
+//            }
+//    }
 }

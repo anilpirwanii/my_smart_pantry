@@ -17,7 +17,7 @@ class PantryFragment : Fragment() {
     private var _binding: FragmentPantryBinding? = null
     private val binding get() = _binding!!
 
-    // Firestore repository instead of Room + ViewModel
+    // Firestore repository
     private val pantryRepo = FirestorePantryRepository()
 
     override fun onCreateView(
@@ -25,6 +25,7 @@ class PantryFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        // bind correct xml with the fragment
         _binding = FragmentPantryBinding.inflate(inflater, container, false)
         return binding.root
     }
@@ -32,15 +33,9 @@ class PantryFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-//        val adapter = PantryAdapter { selectedItem ->
-//            val intent = Intent(requireContext(), EditPantryItemActivity::class.java)
-//            intent.putExtra("item_id", selectedItem.id)
-//            intent.putExtra("item_name", selectedItem.name)
-//            startActivity(intent)
-//        }
-
+        // Adapter to view the list in the fragment
         val adapter = PantryAdapter { selectedItem ->
-            // selectedItem is the representative of the group
+            // If a row selected open PantryIndividualDetailActivity using intent put extra info required by the other activity
             val intent = Intent(requireContext(), PantryIndividualDetailActivity::class.java)
             intent.putExtra("group_name", selectedItem.name ?: "")
             intent.putExtra("group_brand", selectedItem.brand ?: "")
@@ -58,17 +53,20 @@ class PantryFragment : Fragment() {
             }
         }
 
+        // If Manual Button selected start ManualEntryActivity via intent
         binding.manualBtn.setOnClickListener {
             val intent = Intent(requireContext(), ManualEntryActivity::class.java)
             startActivity(intent)
         }
 
+        // If Receipt scan Button selected start ReceiptScanActivity via intent
         binding.scanBtn.setOnClickListener {
             val intent = Intent(requireContext(), ReceiptScanActivity::class.java)
             startActivity(intent)
         }
     }
 
+    //when the Fragment’s view is destroyed,  clear the binding so it don’t leak the view.
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
