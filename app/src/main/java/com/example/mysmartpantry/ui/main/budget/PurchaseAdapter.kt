@@ -34,9 +34,15 @@ class PurchaseAdapter :
         private val textCategoryDate: TextView = itemView.findViewById(R.id.textCategoryDate)
 
         fun bind(p: Purchase) {
-            textStore.text = p.store
+            val store = p.store?.ifBlank { "Unknown Store" }
+            val category = p.category.ifBlank { "Uncategorized" }
+
+            textStore.text = store
             textAmount.text = "$" + String.format("%.2f", p.amount)
-            textCategoryDate.text = "${p.category ?: ""} • ${formatDate(p.date ?: 0L)}"
+
+            val dateText = p.date?.let { if (it > 0) formatDate(p.date ?: 0L) else "No Date" }
+
+            textCategoryDate.text = "$category • $dateText"
         }
 
         private fun formatDate(millis: Long): String {
