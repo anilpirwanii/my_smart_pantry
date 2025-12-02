@@ -105,6 +105,32 @@ class MainActivity : AppCompatActivity() {
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
         
+        // Override automatic title updates for nav_home - let MainFragment control it
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            if (destination.id == R.id.nav_home) {
+                // Don't update title - MainFragment will handle it based on ViewPager position
+                // This prevents Navigation from setting "Home" as the title
+            }
+        }
+        
+        // Listen for back stack changes to restore toolbar when returning to MainFragment
+        supportFragmentManager.addOnBackStackChangedListener {
+            // Check if we're back to MainFragment by checking the nav host fragment
+            val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main)
+            val mainFragment = navHostFragment?.childFragmentManager?.fragments?.firstOrNull { 
+                it is com.example.mysmartpantry.ui.main.MainFragment 
+            } as? com.example.mysmartpantry.ui.main.MainFragment
+            
+            // Also check if there's no fragment replacing android.R.id.content (meaning we're back to normal)
+            val replacedFragment = supportFragmentManager.findFragmentById(android.R.id.content)
+            if (replacedFragment == null && mainFragment != null) {
+                // Restore MainActivity's toolbar and navigation
+                setSupportActionBar(binding.appBarMain.toolbar)
+                setupActionBarWithNavController(navController, appBarConfiguration)
+                // MainFragment will update the title in onResume
+            }
+        }
+        
         setupNavigationView(navView, navController)
         updateNavigationHeader(navView)
         setupNavigationViewInsets(navView)
