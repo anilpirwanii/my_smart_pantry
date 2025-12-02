@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
+import com.example.mysmartpantry.data.remote.EventBootstrap
 import com.example.mysmartpantry.data.remote.FirestoreSettingsRepository
 import com.example.mysmartpantry.data.remote.FirestoreUserRepository
 import com.example.mysmartpantry.databinding.ActivityMainBinding
@@ -51,6 +52,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var binding: ActivityMainBinding
     private val TAG = "MainActivity"
+    private var listenersStarted = false
 
     private fun scheduleExpiryCheck() {
         val expiryWorkRequest = PeriodicWorkRequestBuilder<ExpiryWorker>(
@@ -78,6 +80,13 @@ class MainActivity : AppCompatActivity() {
         binding.appBarMain.toolbar.setTitleTextColor(ContextCompat.getColor(this, R.color.sp_on_primary))
 
         auth = Firebase.auth
+
+        if (!listenersStarted) {
+            FirebaseAuth.getInstance().currentUser?.uid?.let { uid ->
+                EventBootstrap.startListeners(uid)
+                listenersStarted = true
+            }
+        }
 
         // Initialize GoogleSignInClient
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
@@ -141,6 +150,7 @@ class MainActivity : AppCompatActivity() {
     private fun performSignOut() {
         val userBefore = FirebaseAuth.getInstance().currentUser
 
+        listenersStarted = false
         FirebaseAuth.getInstance().signOut()
 
         // Also sign out Google (if used).

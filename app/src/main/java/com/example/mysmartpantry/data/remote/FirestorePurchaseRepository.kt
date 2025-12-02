@@ -1,6 +1,7 @@
 package com.example.mysmartpantry.data.remote
 
 import com.example.mysmartpantry.domain.Purchase
+import com.example.mysmartpantry.domain.PurchaseItem
 import com.example.mysmartpantry.domain.PurchaseRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -20,7 +21,7 @@ class FirestorePurchaseRepository(
         purchasesRef.add(purchase).await()
     }
 
-    override suspend fun getPurchasesForCurrentMonth(): List<Purchase> {
+    override suspend fun getPurchasesForCurrentMonth(): List<PurchaseItem> {
         val uid = auth.currentUser?.uid ?: return emptyList()
 
         val start = getStartOfMonth()
@@ -33,7 +34,12 @@ class FirestorePurchaseRepository(
             .get()
             .await()
 
-        return snapshot.toObjects(Purchase::class.java)
+        return snapshot.documents.map { doc ->
+            PurchaseItem(
+                id = doc.id,
+                purchase = doc.toObject(Purchase::class.java)!!
+            )
+        }
     }
 
     override suspend fun getAllPurchases(): List<Purchase> {
@@ -54,14 +60,17 @@ class FirestorePurchaseRepository(
                     .whereEqualTo("userId", uid)
                     .get()
                     .await()
-                // Sort manually in memory
                 snapshot.toObjects(Purchase::class.java).sortedByDescending { it.date }
             } catch (e2: Exception) {
-                // If that also fails, return empty list
                 emptyList()
             }
         }
     }
+
+    override suspend fun updatePurchase(id: String, purchase: Purchase) {
+        purchasesRef.document(id).set(purchase).await()
+    }
+
 
     override suspend fun getPurchasesByStore(storeName: String): List<Purchase> {
         val uid = auth.currentUser?.uid ?: return emptyList()
@@ -74,6 +83,10 @@ class FirestorePurchaseRepository(
             .await()
 
         return snapshot.toObjects(Purchase::class.java)
+    }
+
+    override suspend fun deletePurchase(id: String) {
+        db.collection("purchases").document(id).delete().await()
     }
 
     private fun getStartOfMonth(): Long {

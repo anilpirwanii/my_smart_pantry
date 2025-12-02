@@ -106,14 +106,33 @@
 
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:text="Recent Purchases"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:textColor="?attr/colorOnSurface"
-                android:layout_marginTop="16dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="16dp">
+
+                <TextView
+                    android:id="@+id/tvRecentPurchases"
+                    android:text="Recent Purchases"
+                    android:textStyle="bold"
+                    android:textSize="16sp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"/>
+
+                <ImageView
+                    android:id="@+id/btnSort"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_sort"
+                    android:contentDescription="Sort Purchases"
+                    app:tint="?attr/colorOnSurface" />
+            </LinearLayout>
+
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recyclerViewPurchases"
