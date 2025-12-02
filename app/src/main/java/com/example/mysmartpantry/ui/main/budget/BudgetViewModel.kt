@@ -30,11 +30,11 @@ class BudgetViewModel(
             SortMode.DATE_ASC -> purchaseList.sortedBy { it.purchase.date }
             SortMode.AMOUNT_DESC -> purchaseList.sortedByDescending { it.purchase.amount }
             SortMode.AMOUNT_ASC -> purchaseList.sortedBy { it.purchase.amount }
-            SortMode.CATEGORY_ASC -> purchaseList.sortedBy { it.purchase.store.lowercase() }
-            SortMode.CATEGORY_DESC -> purchaseList.sortedByDescending { it.purchase.store.lowercase() }
+            SortMode.CATEGORY_ASC -> purchaseList.sortedBy { it.purchase.store?.lowercase() }
+            SortMode.CATEGORY_DESC -> purchaseList.sortedByDescending { it.purchase.store?.lowercase() }
         }
 
-        val spentTotal = sorted.sumOf { it.purchase.amount }
+        val spentTotal = sorted.sumOf { it.purchase.amount ?: 0.0 }
 
         limit.value = budgetLimit
         spent.value = spentTotal
