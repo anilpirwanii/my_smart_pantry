@@ -142,7 +142,7 @@ class RecipesFragment : Fragment(R.layout.fragment_recipes) {
                 val prompt = buildPantryPrompt(pantryItems, prefs)
 
                 // 4) Network Request
-                val apiKey = BuildConfig.GEMINI_API_KEY
+                val apiKey = getString(R.string.gemini_api_key)
                 val apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
 
                 val conn = URL(apiUrl).openConnection() as HttpURLConnection
