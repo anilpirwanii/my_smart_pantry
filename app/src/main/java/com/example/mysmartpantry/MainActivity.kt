@@ -39,7 +39,11 @@ import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.ExistingPeriodicWorkPolicy
+import java.util.concurrent.TimeUnit
+import com.example.mysmartpantry.utils.ExpiryWorker
 
 class MainActivity : AppCompatActivity() {
 
@@ -50,9 +54,22 @@ class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity"
     private var listenersStarted = false
 
+    private fun scheduleExpiryCheck() {
+        val expiryWorkRequest = PeriodicWorkRequestBuilder<ExpiryWorker>(
+            24, TimeUnit.HOURS
+        ).build()
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "ExpiryCheckWork",
+            ExistingPeriodicWorkPolicy.KEEP,
+            expiryWorkRequest
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Apply theme before setContentView
         applyThemeFromPreferences()
+        scheduleExpiryCheck()
         
         super.onCreate(savedInstanceState)
 
@@ -88,15 +105,11 @@ class MainActivity : AppCompatActivity() {
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
         
-        // Setup custom navigation item clicks BEFORE setupWithNavController
-        // so we can intercept About while letting Navigation Component handle others
         setupNavigationView(navView, navController)
-        
-        // Update navigation header with user info
         updateNavigationHeader(navView)
-        
-        // Ensure NavigationView respects status bar
         setupNavigationViewInsets(navView)
+
+        scheduleExpiryCheck()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

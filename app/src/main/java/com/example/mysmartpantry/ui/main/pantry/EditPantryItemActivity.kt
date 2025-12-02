@@ -1,28 +1,29 @@
 package com.example.mysmartpantry.ui.main.pantry
 
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.example.mysmartpantry.PantryApplication
-import com.example.mysmartpantry.database.PantryItem
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository
+import com.example.mysmartpantry.data.remote.PantryItem
 import com.example.mysmartpantry.databinding.ActivityEditPantryItemBinding
-import com.example.mysmartpantry.viewmodel.PantryViewModel
-import com.example.mysmartpantry.viewmodel.PantryViewModelFactory
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 class EditPantryItemActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditPantryItemBinding
 
-    private val pantryViewModel: PantryViewModel by viewModels {
-        PantryViewModelFactory((application as PantryApplication).repository)
-    }
+    // 1. ARCHITECTURE: Use Firestore Repository (From Main File)
+    private val pantryRepo = FirestorePantryRepository()
+    private var docId: String? = null
 
-    private var itemId: Long = -1L
+    // 2. UI LOGIC: Calendars for the Date Picker (From Your File)
+    private val purchaseCalendar = Calendar.getInstance()
+    private val expiryCalendar = Calendar.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,63 +34,105 @@ class EditPantryItemActivity : AppCompatActivity() {
         supportActionBar?.title = "Edit Item"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        // Read extras from Intent
-        itemId = intent.getLongExtra("item_id", -1L)
-        val initialName = intent.getStringExtra("item_name") ?: ""
-        val initialExpiryMillis = intent.getLongExtra("expiry_millis", 0L)
-        val initialPurchaseMillis = intent.getLongExtra("purchase_millis", 0L)
-        val initialBarcode = intent.getStringExtra("barcode") ?: ""
-        val initialPrice = intent.getDoubleExtra("price", 0.0)
-        val initialQuantity = intent.getIntExtra("quantity", 1)
-        val initialCategory = intent.getStringExtra("category") ?: ""
-        val initialBrand = intent.getStringExtra("brand") ?: ""
-        val initialWeight = intent.getStringExtra("weight") ?: ""
-        val initialNotes = intent.getStringExtra("notes") ?: ""
+        // 3. SETUP: Initialize Date Pickers (From Your File)
+        setupDatePicker(binding.etPurchaseDate, purchaseCalendar, restrictToFuture = false)
+        setupDatePicker(binding.etExpiryDate, expiryCalendar, restrictToFuture = true)
 
-        if (itemId == -1L) {
+        // Get docId + optional name from intent
+        docId = intent.getStringExtra("item_id")
+        val initialName = intent.getStringExtra("item_name") ?: ""
+
+        if (docId == null) {
             Toast.makeText(this, "Missing item id", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        // Prefill UI
+        // Set a quick placeholder name while we load from Firestore
         binding.etItemName.setText(initialName)
-        if (initialPurchaseMillis != 0L) {
-            binding.etPurchaseDate.setText(formatDate(initialPurchaseMillis))
-        }
-        if (initialExpiryMillis != 0L) {
-            binding.etExpiryDate.setText(formatDate(initialExpiryMillis))
-        }
-        binding.etBarcode.setText(initialBarcode)
-        binding.etPrice.setText(if (initialPrice != 0.0) initialPrice.toString() else "")
-        binding.etCount.setText(initialQuantity.toString())
-        binding.etCategory.setText(initialCategory)
-        binding.etBrand.setText(initialBrand)
-        binding.etWeight.setText(initialWeight)
-        binding.etNote.setText(initialNotes)
 
-        // DELETE
-        binding.btnDelete.setOnClickListener {
-            lifecycleScope.launch {
-                pantryViewModel.delete(itemId)
-                Toast.makeText(this@EditPantryItemActivity, "Item deleted", Toast.LENGTH_SHORT).show()
+        // Load full item from Firestore
+        lifecycleScope.launch {
+            try {
+                val item = pantryRepo.getItemOnce(docId!!)
+                if (item == null) {
+                    Toast.makeText(this@EditPantryItemActivity, "Item not found", Toast.LENGTH_SHORT).show()
+                    finish()
+                    return@launch
+                }
+                prefillUi(item)
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@EditPantryItemActivity,
+                    "Error loading item: ${e.localizedMessage ?: "unknown"}",
+                    Toast.LENGTH_LONG
+                ).show()
                 finish()
             }
         }
 
-        // CANCEL
+        // DELETE BUTTON
+        binding.btnDelete.setOnClickListener {
+            val id = docId ?: run {
+                Toast.makeText(this, "Cannot delete: missing id", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            lifecycleScope.launch {
+                try {
+                    pantryRepo.deleteItem(id)
+                    Toast.makeText(this@EditPantryItemActivity, "Item deleted", Toast.LENGTH_SHORT).show()
+                    finish()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this@EditPantryItemActivity,
+                        "Failed to delete: ${e.localizedMessage ?: "unknown"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+
+        // CANCEL BUTTON
         binding.btnCancelItem.setOnClickListener {
             finish()
         }
 
-        // SAVE
+        // SAVE BUTTON
         binding.btnSaveItem.setOnClickListener {
             saveEditedItem()
         }
     }
 
+    private fun prefillUi(item: PantryItem) {
+        binding.etItemName.setText(item.name)
+
+        // 4. SYNC DATES: Load data from Firestore AND update the Calendar objects
+        val purchaseMillis = item.purchaseDate ?: 0L
+        if (purchaseMillis != 0L) {
+            purchaseCalendar.timeInMillis = purchaseMillis // Sync Calendar
+            binding.etPurchaseDate.setText(formatDate(purchaseMillis))
+        }
+
+        val expiryMillis = item.expirationDate ?: 0L
+        if (expiryMillis != 0L) {
+            expiryCalendar.timeInMillis = expiryMillis // Sync Calendar
+            binding.etExpiryDate.setText(formatDate(expiryMillis))
+        }
+
+        binding.etBarcode.setText(item.barcode)
+        if (item.price != 0.0) {
+            binding.etPrice.setText(item.price.toString())
+        }
+        binding.etCount.setText(item.quantity.toString())
+        binding.etCategory.setText(item.category)
+        binding.etBrand.setText(item.brand)
+        binding.etWeight.setText(item.weight)
+        binding.etNote.setText(item.notes)
+    }
+
     private fun saveEditedItem() {
-        if (itemId == -1L) {
+        val id = docId ?: run {
             Toast.makeText(this, "Cannot save: missing id", Toast.LENGTH_SHORT).show()
             return
         }
@@ -103,13 +146,10 @@ class EditPantryItemActivity : AppCompatActivity() {
         val price = binding.etPrice.text.toString().toDoubleOrNull() ?: 0.0
         val count = binding.etCount.text.toString().toIntOrNull() ?: 1
 
-        val purchaseDate = binding.etPurchaseDate.text.toString()
-            .takeIf { it.isNotBlank() }
-            ?.let { parseDateToLong(it) } ?: 0L
-
-        val expiryDate = binding.etExpiryDate.text.toString()
-            .takeIf { it.isNotBlank() }
-            ?.let { parseDateToLong(it) } ?: 0L
+        // 5. SAVE LOGIC: Use the Calendar time IF text is present.
+        // If text is blank, save as 0L (Fixes the 1969 bug)
+        val purchaseDate = if (binding.etPurchaseDate.text.toString().isBlank()) 0L else purchaseCalendar.timeInMillis
+        val expiryDate = if (binding.etExpiryDate.text.toString().isBlank()) 0L else expiryCalendar.timeInMillis
 
         val barcode = binding.etBarcode.text.toString()
         val category = binding.etCategory.text.toString()
@@ -118,7 +158,7 @@ class EditPantryItemActivity : AppCompatActivity() {
         val notes = binding.etNote.text.toString()
 
         val updatedItem = PantryItem(
-            id = itemId,
+            id = id,
             name = name,
             quantity = count,
             expirationDate = expiryDate,
@@ -132,23 +172,27 @@ class EditPantryItemActivity : AppCompatActivity() {
         )
 
         lifecycleScope.launch {
-            // assumes @Insert(onConflict = REPLACE) in DAO OR you have an update(...) method
-            pantryViewModel.insert(updatedItem)
-            Toast.makeText(this@EditPantryItemActivity, "Saved ${updatedItem.name}", Toast.LENGTH_SHORT).show()
-            finish()
-        }
-    }
-
-    private fun parseDateToLong(dateString: String): Long {
-        return try {
-            val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            format.parse(dateString)?.time ?: System.currentTimeMillis()
-        } catch (e: Exception) {
-            System.currentTimeMillis()
+            try {
+                pantryRepo.updateItem(id, updatedItem)
+                Toast.makeText(
+                    this@EditPantryItemActivity,
+                    "Saved ${updatedItem.name}",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@EditPantryItemActivity,
+                    "Failed to save: ${e.localizedMessage ?: "unknown"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
     private fun formatDate(millis: Long): String {
+        // Fix 1969 bug: If 0, return empty string
+        if (millis == 0L) return ""
         val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         return format.format(millis)
     }
@@ -156,5 +200,37 @@ class EditPantryItemActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
+    }
+
+    // 6. HELPER: The Date Picker Logic (From Your File)
+    private fun setupDatePicker(
+        editText: android.widget.EditText,
+        calendar: Calendar,
+        restrictToFuture: Boolean = false
+    ) {
+        editText.focusable = android.view.View.NOT_FOCUSABLE
+        editText.isClickable = true
+        editText.isFocusable = false
+
+        editText.setOnClickListener {
+            val dialog = DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    calendar.set(Calendar.YEAR, year)
+                    calendar.set(Calendar.MONTH, month)
+                    calendar.set(Calendar.DAY_OF_MONTH, day)
+                    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+                    editText.setText(sdf.format(calendar.time))
+                },
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+            )
+            if (restrictToFuture) {
+                // Ensure users can't pick a past date
+                dialog.datePicker.minDate = System.currentTimeMillis() - 1000
+            }
+            dialog.show()
+        }
     }
 }

@@ -4,65 +4,100 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.util.Base64
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
-import com.example.mysmartpantry.BuildConfig
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mysmartpantry.data.remote.FirestorePantryRepository
+import com.example.mysmartpantry.data.remote.FirestoreReceiptRepository
+import com.example.mysmartpantry.data.remote.PantryItem
+import com.example.mysmartpantry.data.remote.ParsedReceipt
 import com.example.mysmartpantry.data.remote.ReceiptItem
 import com.example.mysmartpantry.databinding.ActivityScanReceiptBinding
-import com.google.android.gms.common.api.Api
-import com.veryfi.android.Client
-import com.veryfi.android.VeryfiClientFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 class ReceiptScanActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityScanReceiptBinding
     private val tempReceiptImageName = "temp_receipt_photo.jpg"
+    private val purchaseCalendar = java.util.Calendar.getInstance()
     private var tempReceiptImageUri: Uri? = null
-//
-//    // Veryfi client
-//    private lateinit var veryfiClient: Api.Client
-//
+
+    private lateinit var scannedItemsAdapter: ScannedItemsAdapter
+
+    private val pantryRepo = FirestorePantryRepository()
+    private val receiptRepo = FirestoreReceiptRepository()
+
+    // Keep the last parsed receipt so we can save it later
+    private var lastParsedReceipt: ParsedReceipt? = null
+
+    private val PARSE_RECEIPT_URL =
+        "https://us-central1-my-smart-pantry-836b0.cloudfunctions.net/parseReceipt"
+
+    // Simple OkHttp client for calling your backend
+    private val httpClient: OkHttpClient by lazy { OkHttpClient() }
+
     private val takePictureLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && tempReceiptImageUri != null) {
             binding.imgReceipt.setImageURI(tempReceiptImageUri)
-//            sendReceiptToVeryfi()
+            sendReceiptToDocAi()
         } else {
             Toast.makeText(this, "Picture not taken", Toast.LENGTH_SHORT).show()
         }
     }
-//
+
     override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    binding = ActivityScanReceiptBinding.inflate(layoutInflater)
-    setContentView(binding.root)
+        super.onCreate(savedInstanceState)
+        binding = ActivityScanReceiptBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-    // Toolbar
-    setSupportActionBar(binding.toolbar)
-    supportActionBar?.title = "Scan Receipt"
-    supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        // RecyclerView + adapter for scanned items (view-only)
+        scannedItemsAdapter = ScannedItemsAdapter()
+        binding.rvScannedItems.apply {
+            layoutManager = LinearLayoutManager(this@ReceiptScanActivity)
+            adapter = scannedItemsAdapter
+        }
 
+        binding.etPurchaseDate.setOnClickListener {
+            android.app.DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    // Update Calendar
+                    purchaseCalendar.set(java.util.Calendar.YEAR, year)
+                    purchaseCalendar.set(java.util.Calendar.MONTH, month)
+                    purchaseCalendar.set(java.util.Calendar.DAY_OF_MONTH, day)
 
-//        // Initialize Veryfi client with BuildConfig values
-//        veryfiClient = VeryfiClientFactory.createClient(
-//            BuildConfig.VERYFI_CLIENT_ID,
-//            BuildConfig.VERYFI_CLIENT_SECRET,
-//            BuildConfig.VERYFI_USERNAME,
-//            BuildConfig.VERYFI_API_KEY
-//        ) as Api.Client
-//
-//        Log.d(
-//            "VeryfiCheck",
-//            "CID='${BuildConfig.VERYFI_CLIENT_ID}', USER='${BuildConfig.VERYFI_USERNAME}', " +
-//                    "SECRET length=${BuildConfig.VERYFI_CLIENT_SECRET.length}, API_KEY length=${BuildConfig.VERYFI_API_KEY.length}"
-//        )
-//
+                    // Update Text
+                    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+                    binding.etPurchaseDate.setText(sdf.format(purchaseCalendar.time))
+                },
+                purchaseCalendar.get(java.util.Calendar.YEAR),
+                purchaseCalendar.get(java.util.Calendar.MONTH),
+                purchaseCalendar.get(java.util.Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
+        // Toolbar
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = "Scan Receipt"
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
         binding.btnScanReceipt.setOnClickListener {
             if (pantryUtils.hasPermission(this, android.Manifest.permission.CAMERA)) {
                 startCamera()
@@ -76,8 +111,9 @@ class ReceiptScanActivity : AppCompatActivity() {
             finish()
         }
 
+        // Save parsed receipt info + pantry items
         binding.btnSaveItem.setOnClickListener {
-            finish()
+            saveParsedItemsToFirestore()
         }
     }
 
@@ -96,163 +132,381 @@ class ReceiptScanActivity : AppCompatActivity() {
             Toast.makeText(this, "Unable to create image file", Toast.LENGTH_SHORT).show()
         }
     }
-//
-//
-//    private fun sendReceiptToVeryfi() {
-//        val uri = tempReceiptImageUri ?: run {
-//            Toast.makeText(this, "No image to send to Veryfi", Toast.LENGTH_SHORT).show()
-//            Log.e("VeryfiCheck", "tempReceiptImageUri is null")
-//            return
-//        }
-//
-//        try {
-//            Log.d("VeryfiCheck", "Using uri = $uri")
-//
-//            contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-//                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-//                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-//                if (cursor.moveToFirst()) {
-//                    val name =
-//                        if (nameIndex >= 0) cursor.getString(nameIndex) else "unknown_name"
-//                    val size =
-//                        if (sizeIndex >= 0) cursor.getLong(sizeIndex) else -1L
-//                    Log.d("VeryfiCheck", "Uri meta: name=$name size=$size bytes")
-//                }
-//            }
-//
-//            val originalStream = contentResolver.openInputStream(uri) ?: run {
-//                Toast.makeText(this, "Unable to read image data", Toast.LENGTH_SHORT).show()
-//                Log.e("VeryfiCheck", "openInputStream() returned null")
-//                return
-//            }
-//
-//            val bytes = originalStream.readBytes()
-//
-//            Log.d("VeryfiCheck", "About to send ${bytes.size} bytes to Veryfi")
-//
-//            if (bytes.isEmpty()) {
-//                Log.e("VeryfiCheck", "Image bytes are empty – nothing to send")
-//            }
-//
-//            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-//            if (bitmap != null) {
-//                binding.imgReceipt.setImageBitmap(bitmap)
-//            } else {
-//                Log.e("VeryfiCheck", "BitmapFactory.decodeByteArray returned null")
-//            }
-//
-//            try {
-//                val debugFile = File(cacheDir, "veryfi_debug_receipt.jpg")
-//                debugFile.outputStream().use { it.write(bytes) }
-//                Log.d(
-//                    "VeryfiCheck",
-//                    "Saved debug image to: ${debugFile.absolutePath}"
-//                )
-//            } catch (e: Exception) {
-//                Log.e("VeryfiCheck", "Failed to save debug image: ${e.message}")
-//            }
-//
-//            val inputStreamForVeryfi = bytes.inputStream()
-//
-//            val fileName = tempReceiptImageName
-//            val categories = listOf("Groceries")
-//
-//            Toast.makeText(this, "Sending receipt to Veryfi...", Toast.LENGTH_SHORT).show()
-//
-//            veryfiClient.processDocument(
-//                inputStreamForVeryfi,
-//                fileName,
-//                categories,
-//                /* async = */ false,
-//                /* additionalParams = */ null,
-//                { jsonString ->
-//                    Log.d("Veryfi", "Response: $jsonString")
-//
-//                    // Extra: log status/message if present (to understand 400 errors)
-//                    try {
-//                        val root = JSONObject(jsonString)
-//                        val status = root.optString("status")
-//                        val code = root.optInt("code")
-//                        val message = root.optString("message")
-//                        Log.d("VeryfiCheck", "status=$status code=$code message=$message")
-//                    } catch (e: Exception) {
-//                        Log.e("VeryfiCheck", "Failed to parse status/message: ${e.message}")
-//                    }
-//
-//                    val items = parseVeryfiJson(jsonString)
-//
-//                    items.forEach {
-//                        Log.d("Veryfi", "Parsed Item: ${it.name} | Price: ${it.price}")
-//                    }
-//
-//                    runOnUiThread {
-//                        val text = if (items.isNotEmpty()) {
-//                            items.joinToString("\n") { i ->
-//                                "${i.name}  ${i.price}"
-//                            }
-//                        } else {
-//                            "Veryfi: no items parsed"
-//                        }
-//
-//                        Toast.makeText(
-//                            this,
-//                            text.take(200),
-//                            Toast.LENGTH_LONG
-//                        ).show()
-//                    }
-//                },
-//                { errorMessage ->
-//                    Log.e("Veryfi", "Error: $errorMessage")
-//                    runOnUiThread {
-//                        Toast.makeText(
-//                            this,
-//                            "Veryfi error: $errorMessage",
-//                            Toast.LENGTH_LONG
-//                        ).show()
-//                    }
-//                }
-//            )
-//
-//        } catch (e: Exception) {
-//            e.printStackTrace()
-//            Log.e("VeryfiCheck", "Exception in sendReceiptToVeryfi: ${e.message}")
-//            Toast.makeText(this, "Failed to send to Veryfi", Toast.LENGTH_SHORT).show()
-//        }
-//    }
-//
-//    // Parse Veryfi JSON "items" array into ReceiptItem list
-//    private fun parseVeryfiJson(jsonString: String): List<ReceiptItem> {
-//        val result = mutableListOf<ReceiptItem>()
-//
-//        try {
-//            val root = JSONObject(jsonString)
-//
-//            // 1) Optional: log blueprint/template for debugging
-//            val blueprint = root.optString("blueprint_name", "")
-//            val template = root.optString("template_name", "")
-//            Log.d("VeryfiCheck", "blueprint=$blueprint, template=$template")
-//
-//            // 2) The items are under "items"
-//            val itemsArray = root.optJSONArray("items") ?: return result
-//
-//            for (i in 0 until itemsArray.length()) {
-//                val obj = itemsArray.getJSONObject(i)
-//
-//                val name = obj.optString("description", "").trim()
-//                // You can choose "total" or "price"; here I use total
-//                val price = obj.optDouble("total", 0.0)
-//
-//                if (name.isNotEmpty()) {
-//                    result.add(ReceiptItem(name, price))
-//                }
-//            }
-//
-//            Log.d("VeryfiCheck", "Parsed ${result.size} items from Veryfi")
-//        } catch (e: Exception) {
-//            e.printStackTrace()
-//            Log.e("Veryfi", "Error parsing Veryfi JSON: ${e.message}")
-//        }
-//
-//        return result
-//    }
+
+    /**
+     * Read the captured image, convert to Base64, send to your Cloud Function
+     * that calls Google Document AI, then parse the JSON into a ParsedReceipt.
+     */
+    private fun sendReceiptToDocAi() {
+        val uri = tempReceiptImageUri ?: run {
+            Toast.makeText(this, "No image to send", Toast.LENGTH_SHORT).show()
+            Log.e("DocAI", "tempReceiptImageUri is null")
+            return
+        }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                Log.d("DocAI", "Using uri = $uri")
+
+                // Debug meta info
+                contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (cursor.moveToFirst()) {
+                        val name =
+                            if (nameIndex >= 0) cursor.getString(nameIndex) else "unknown_name"
+                        val size =
+                            if (sizeIndex >= 0) cursor.getLong(sizeIndex) else -1L
+                        Log.d("DocAI", "Uri meta: name=$name size=$size bytes")
+                    }
+                }
+
+                val inputStream = contentResolver.openInputStream(uri) ?: run {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@ReceiptScanActivity,
+                            "Unable to read image data",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    Log.e("DocAI", "openInputStream() returned null")
+                    return@launch
+                }
+
+                val bytes = inputStream.readBytes()
+                Log.d("DocAI", "About to send ${bytes.size} bytes to Doc AI backend")
+
+                if (bytes.isEmpty()) {
+                    Log.e("DocAI", "Image bytes are empty – nothing to send")
+                }
+
+                // Show bitmap in ImageView for confirmation (main thread)
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                withContext(Dispatchers.Main) {
+                    if (bitmap != null) {
+                        binding.imgReceipt.setImageBitmap(bitmap)
+                    } else {
+                        Log.e("DocAI", "BitmapFactory.decodeByteArray returned null")
+                    }
+                }
+
+                // Convert to Base64 (NO_WRAP = no \n)
+                val imageBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+
+                // Build JSON body: { "imageBase64": "..." }
+                val json = JSONObject().apply {
+                    put("imageBase64", imageBase64)
+                }
+
+                val mediaType = "application/json; charset=utf-8".toMediaType()
+                val body = json.toString().toRequestBody(mediaType)
+
+                val request = Request.Builder()
+                    .url(PARSE_RECEIPT_URL)
+                    .post(body)
+                    .build()
+
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@ReceiptScanActivity,
+                        "Sending receipt to Google parser...",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+                // Call your Cloud Function
+                val response = httpClient.newCall(request).execute()
+                val responseBody = response.body?.string()
+
+                if (!response.isSuccessful || responseBody == null) {
+                    Log.e("DocAI", "Backend error: code=${response.code}, body=$responseBody")
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@ReceiptScanActivity,
+                            "Doc AI backend error: ${response.code}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@launch
+                }
+
+                Log.d("DocAI", "Raw Doc AI JSON: $responseBody")
+
+                // Parse JSON into ParsedReceipt (with items)
+                val parsed = parseDocAiJson(responseBody)
+                lastParsedReceipt = parsed
+                val items = parsed.items
+
+                items.forEach {
+                    Log.d("DocAI", "Parsed Item: ${it.name} | Price: ${it.price}")
+                }
+
+                withContext(Dispatchers.Main) {
+                    // 1) Fill header fields
+                    binding.etStore.setText(parsed.storeName ?: "")
+
+                    val dateStr = parsed.purchaseDate ?: ""
+                    binding.etPurchaseDate.setText(dateStr)
+
+                    if (dateStr.isNotBlank()) {
+                        val millis = parseDateToLong(dateStr)
+                        if (millis > 0) {
+                            purchaseCalendar.timeInMillis = millis
+                        }
+                    }
+
+                    binding.erNumItem.setText(parsed.itemCount.toString())
+                    binding.etTotalPrice.setText(
+                        parsed.totalAmount?.let { String.format("%.2f", it) } ?: ""
+                    )
+
+                    // 2) Show items in RecyclerView (view-only)
+                    scannedItemsAdapter.setItems(items)
+
+                    // 3) Optional debug toast
+                    val toastText = if (items.isNotEmpty()) {
+                        items.joinToString("\n") { i -> "${i.name}  ${i.price}" }
+                    } else {
+                        "Doc AI: no items parsed"
+                    }
+
+                    Toast.makeText(
+                        this@ReceiptScanActivity,
+                        toastText.take(200),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Log.e("DocAI", "Exception in sendReceiptToDocAi: ${e.message}")
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@ReceiptScanActivity,
+                        "Failed to send to Doc AI",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
+    /**
+     * Save the ParsedReceipt summary info + PantryItems to Firestore.
+     * - receipts collection: only summary fields (no line items)
+     * - pantry collection: line items, each with receiptId
+     */
+    private fun saveParsedItemsToFirestore() {
+        val parsed = lastParsedReceipt
+
+        if (parsed == null || parsed.items.isEmpty()) {
+            Toast.makeText(this, "No parsed items to save", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // Read/override from UI
+        val storeNameFromUi = binding.etStore.text.toString().trim()
+        val purchaseDateText = binding.etPurchaseDate.text.toString().trim()
+        val purchaseDateMillis = if (purchaseDateText.isNotBlank()) {
+            parseDateToLong(purchaseDateText)
+        } else {
+            0L
+        }
+
+        val totalAmountFromUi =
+            binding.etTotalPrice.text.toString().trim().toDoubleOrNull()
+
+        val items: List<ReceiptItem> = parsed.items
+
+        // Build summary values to save in receipts collection
+        val summaryStoreName = storeNameFromUi.ifBlank { parsed.storeName }
+        val summaryPurchaseDate = purchaseDateText.ifBlank { parsed.purchaseDate }
+        val summaryTotalAmount = totalAmountFromUi ?: parsed.totalAmount
+        val summaryTotalTax = parsed.totalTax
+        val summaryNetAmount = parsed.netAmount
+        val summaryItemCount = items.size
+
+        lifecycleScope.launch {
+            try {
+                // 1) Save the receipt summary (no items) and get its ID
+                val receiptId = receiptRepo.addReceiptSummary(
+                    storeName = summaryStoreName,
+                    purchaseDateRaw = summaryPurchaseDate,
+                    purchaseDateMillis = purchaseDateMillis,
+                    totalAmount = summaryTotalAmount,
+                    totalTax = summaryTotalTax,
+                    netAmount = summaryNetAmount,
+                    itemCount = summaryItemCount
+                )
+
+                // 2) Save each pantry item, linked by this receiptId
+                items.forEach { receiptItem ->
+                    val pantryItem = PantryItem(
+                        name = receiptItem.name,
+                        quantity = 1,
+                        expirationDate = 0L,                 // user can edit later
+                        purchaseDate = purchaseDateMillis,
+                        price = receiptItem.price,
+                        category = "",                        // can infer or edit later
+                        brand = summaryStoreName,
+                        weight = "",
+                        notes = "Imported from receipt",
+                        barcode = "",
+                        receiptId = receiptId                 // 🔗 link back to receipt
+                    )
+                    pantryRepo.addItem(pantryItem)
+                }
+
+                Toast.makeText(
+                    this@ReceiptScanActivity,
+                    "Saved receipt + ${items.size} items to pantry",
+                    Toast.LENGTH_SHORT
+                ).show()
+                finish()
+
+            } catch (e: Exception) {
+                Log.e("ReceiptScan", "Error saving receipt/items", e)
+                Toast.makeText(
+                    this@ReceiptScanActivity,
+                    "Failed to save: ${e.localizedMessage ?: "unknown error"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    /**
+     * Parse Google Document AI JSON (Document object) into a ParsedReceipt.
+     * ParsedReceipt still contains items; we just don't store them in the receipt doc.
+     */
+    private fun parseDocAiJson(jsonString: String): ParsedReceipt {
+        val items = mutableListOf<ReceiptItem>()
+
+        var storeName: String? = null
+        var purchaseDate: String? = null
+        var totalAmount: Double? = null
+        var totalTax: Double? = null
+        var netAmount: Double? = null
+        var itemCount = 0
+
+        try {
+            val root = JSONObject(jsonString)
+            val entities = root.optJSONArray("entities") ?: return ParsedReceipt(
+                items, storeName, purchaseDate, totalAmount, totalTax, netAmount, itemCount
+            )
+
+            for (i in 0 until entities.length()) {
+                val entity = entities.getJSONObject(i)
+                val type = entity.optString("type")
+
+                when (type) {
+                    // ---- HEADER / SUMMARY FIELDS ----
+                    "supplier_name" -> {
+                        storeName = entity.optString("mentionText", "")
+                    }
+
+                    "receipt_date" -> {
+                        if (purchaseDate == null) {
+                            val raw = entity.optString("mentionText", "")
+                            val dateOnly = raw
+                                .lineSequence()
+                                .firstOrNull()
+                                ?.trim()
+                                ?: ""
+                            purchaseDate = dateOnly
+                        }
+                    }
+
+                    "purchase_time" -> {
+                        val time = entity.optString("mentionText", "")
+                        Log.d("DocAI", "purchase_time = $time")
+                    }
+
+                    "total_amount" -> {
+                        totalAmount = parseMoneyEntity(entity)
+                    }
+
+                    "total_tax_amount" -> {
+                        totalTax = parseMoneyEntity(entity)
+                    }
+
+                    "net_amount" -> {
+                        netAmount = parseMoneyEntity(entity)
+                    }
+
+                    // ---- LINE ITEMS ----
+                    "line_item" -> {
+                        val props = entity.optJSONArray("properties") ?: continue
+
+                        var description = ""
+                        var amount = 0.0
+                        var quantity = 1.0
+
+                        for (j in 0 until props.length()) {
+                            val prop = props.getJSONObject(j)
+                            val pType = prop.optString("type")
+                            val mentionText = prop.optString("mentionText", "")
+
+                            when (pType) {
+                                "line_item/description" -> description = mentionText
+                                "line_item/amount" -> amount = parseMoneyEntity(prop)
+                                "line_item/quantity" -> {
+                                    quantity = mentionText.toDoubleOrNull() ?: 1.0
+                                }
+                            }
+                        }
+
+                        if (description.isNotBlank()) {
+                            items.add(ReceiptItem(name = description, price = amount))
+                            itemCount += quantity.toInt()
+                        }
+                    }
+                }
+            }
+
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Log.e("DocAI", "Error parsing Doc AI JSON: ${e.message}")
+        }
+
+        return ParsedReceipt(
+            items = items,
+            storeName = storeName,
+            purchaseDate = purchaseDate,
+            totalAmount = totalAmount,
+            totalTax = totalTax,
+            netAmount = netAmount,
+            itemCount = itemCount
+        )
+    }
+
+    private fun parseMoneyEntity(entity: JSONObject): Double {
+        val normalized = entity.optJSONObject("normalizedValue")
+        return if (normalized != null) {
+            val money = normalized.optJSONObject("moneyValue")
+            if (money != null) {
+                val units = money.optLong("units", 0L).toDouble()
+                val nanos = money.optInt("nanos", 0)
+                units + nanos / 1_000_000_000.0
+            } else {
+                normalized.optString("text", "0").toDoubleOrNull() ?: 0.0
+            }
+        } else {
+            entity.optString("mentionText", "0").toDoubleOrNull() ?: 0.0
+        }
+    }
+
+    private fun parseDateToLong(dateString: String): Long {
+        return try {
+            val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+            format.parse(dateString)?.time ?: System.currentTimeMillis()
+        } catch (e: Exception) {
+            System.currentTimeMillis()
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
 }
