@@ -17,6 +17,7 @@ import com.example.mysmartpantry.databinding.FragmentBudgetBinding
 import com.example.mysmartpantry.domain.Purchase
 import androidx.core.graphics.toColorInt
 import com.example.mysmartpantry.R
+import com.example.mysmartpantry.data.remote.EventBootstrap
 
 class BudgetFragment : Fragment() {
 
@@ -48,6 +49,10 @@ class BudgetFragment : Fragment() {
         setupObservers()
         setupFAB()
         setupSwipeGestures()
+
+        EventBootstrap.setOnPurchaseCreatedCallback {
+            viewModel.loadBudget()
+        }
 
         binding.btnSetBudget.setOnClickListener {
             val sheet = SetBudgetBottomSheet()
@@ -216,11 +221,11 @@ class BudgetFragment : Fragment() {
         sheet.arguments = Bundle().apply {
             putBoolean("edit_mode", true)
             putString("id", id)
-            putString("store", purchase.store)
+            putString("store", purchase.store ?: "")
             putString("category", purchase.category)
-            putDouble("amount", purchase.amount)
-            putLong("date", purchase.date)
-            putString("pantryId", purchase.pantryId)
+            putDouble("amount", purchase.amount ?: 0.0)
+            putLong("date", purchase.date ?: System.currentTimeMillis())
+            putString("pantryId", purchase.pantryId ?: "")
         }
 
         sheet.show(parentFragmentManager, "EditPurchaseBottomSheet")

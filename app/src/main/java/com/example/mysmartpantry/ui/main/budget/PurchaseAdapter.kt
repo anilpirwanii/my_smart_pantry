@@ -36,7 +36,7 @@ class PurchaseAdapter :
         fun bind(p: Purchase) {
             textStore.text = p.store
             textAmount.text = "$" + String.format("%.2f", p.amount)
-            textCategoryDate.text = "${p.category} • ${formatDate(p.date)}"
+            textCategoryDate.text = "${p.category ?: ""} • ${formatDate(p.date ?: 0L)}"
         }
 
         private fun formatDate(millis: Long): String {
