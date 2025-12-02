@@ -7,4 +7,5 @@ interface PurchaseRepository {
     suspend fun getPurchasesByStore(storeName: String): List<Purchase>
     suspend fun deletePurchase(id: String)
     suspend fun updatePurchase(id: String, purchase: Purchase)
+    suspend fun getMonthlyTotals(): List<Double>
 }

@@ -2,7 +2,6 @@ package com.example.mysmartpantry.data.remote
 
 import com.example.mysmartpantry.domain.BudgetRepository
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
@@ -26,7 +25,6 @@ class FirestoreBudgetRepository(
             .update(
                 mapOf(
                     "budgetLimit" to limit,
-                    "budgetUpdatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
     }
