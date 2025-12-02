@@ -5,8 +5,7 @@ Developed for CMPT 362 Final Project (Group 20: Anil, Arsh, Andy, Jasleen, Vishw
 
 ## Description
 
-My Smart Pantry is an Android application that helps users track what food they own, how much they spend on groceries, and what they can cook with it.  
-The app lets users sign up with email, scan product barcodes and receipts with CameraX, store pantry and purchase data in Firebase Firestore, track monthly budgets, and browse or save recipes in a personal cookbook, all within a single, consistent UI.
+My Smart Pantry lets users sign up with email, scan product barcodes and receipts with CameraX, store pantry and purchase data in Firebase Firestore, track monthly budgets, and browse or save recipes in a personal cookbook, all within a single, consistent UI.
 
 ## Project Overview
 
@@ -33,13 +32,13 @@ It is built as an Android development project to practice real-world concepts li
 - Individual pantry item detail screen for editing or deleting items.
 
 ### Receipt Scanning
-- Capture a picture of a receipt using **CameraX** or pick from gallery.
-- Send the image to a backend **receipt-parsing API** (e.g., Firebase Cloud Function + Google Document AI).
+- Capture a picture of a receipt using **CameraX**.
+- Send the image to a backend **receipt-parsing API** (Firebase Cloud Function + Google Document AI).
 - Parsed results include:
   - Store name  
   - Purchase date  
   - Line-item names and prices  
-  - Totals (net, tax, grand total)
+  - Totals 
 - Parsed items can be reviewed and saved into Firestore as purchases and linked to pantry items.
 
 ### Monthly Budget & Spending
@@ -280,4 +279,15 @@ com.example.mysmartpantry
   https://developer.android.com/kotlin/coroutines/coroutines-adv
 - Coroutines + Flow with Firestore (YouTube):  
   https://youtu.be/uxcgNttbdZs?si=eKmSt4BnEIjbnC8-
-- https://youtu.be/-2ckvIzs0nU
+  https://youtu.be/-2ckvIzs0nU
+- Background Notifications (WorkManager)
+  https://developer.android.com/codelabs/android-workmanager-java#0
+  https://www.swiftorial.com/tutorials/mobile_development/android_development/workmanager/periodic_work
+- Manual Entry UI (Date Pickers)
+  https://www.geeksforgeeks.org/android/how-to-disable-previous-or-future-dates-in-datepicker-in-android/Save 
+- Data Persistence
+  https://developer.android.com/training/data-storage/shared-preferences
+- Cloud Architecture (Firestore & Repository Pattern)
+  https://stackoverflow.com/questions/72420242/firestore-live-update-using-kotlin-flow
+  https://medium.com/@appdevinsights/repository-design-pattern-in-kotlin-1d1aeff1ad40
+  
