@@ -1,8 +1,10 @@
 package com.example.mysmartpantry.ui.main.pantry
 
 import android.app.DatePickerDialog
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.mysmartpantry.data.remote.FirestorePantryRepository
@@ -25,6 +27,7 @@ class EditPantryItemActivity : AppCompatActivity() {
     private val purchaseCalendar = Calendar.getInstance()
     private val expiryCalendar = Calendar.getInstance()
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityEditPantryItemBinding.inflate(layoutInflater)
@@ -203,6 +206,7 @@ class EditPantryItemActivity : AppCompatActivity() {
     }
 
     // 6. HELPER: The Date Picker Logic (From Your File)
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun setupDatePicker(
         editText: android.widget.EditText,
         calendar: Calendar,

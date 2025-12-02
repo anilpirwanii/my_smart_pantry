@@ -13,7 +13,13 @@ class FirestorePantryRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 
 ) {
+    suspend fun getAllPantryItems(): List<PantryItem> {
 
+        val snapshot = col().get().await()
+
+        return snapshot.documents.mapNotNull { it.toPantryItemOrNull() }
+
+    }
     // users/{uid}/pantryItems collection
     private fun col() = db.collection("users")
         .document(auth.currentUser?.uid ?: error("Not signed in"))
