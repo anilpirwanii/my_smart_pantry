@@ -49,6 +49,8 @@ class PantryFragment : Fragment() {
         // Collect Firestore items and update the list
         viewLifecycleOwner.lifecycleScope.launch {
             pantryRepo.items.collect { items ->
+                // This will trigger the custom submitList() in PantryAdapter,
+                // which groups and aggregates the counts.
                 adapter.submitList(items)
             }
         }
@@ -66,7 +68,7 @@ class PantryFragment : Fragment() {
         }
     }
 
-    //when the Fragment’s view is destroyed,  clear the binding so it don’t leak the view.
+    // when the Fragment’s view is destroyed, clear the binding so it doesn’t leak the view.
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

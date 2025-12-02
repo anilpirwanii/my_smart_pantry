@@ -10,6 +10,7 @@ import com.example.mysmartpantry.data.remote.FirestorePantryRepository
 import com.example.mysmartpantry.databinding.ActivityPantryIndividualDetailBinding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class PantryIndividualDetailActivity : AppCompatActivity() {
 
@@ -34,6 +35,10 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
         groupName = intent.getStringExtra("group_name") ?: ""
         groupBrand = intent.getStringExtra("group_brand")
         groupCategory = intent.getStringExtra("group_category") ?: ""
+
+        // Precompute normalized keys for case-insensitive comparison (same logic as adapter)
+        val groupNameKey = groupName.trim().lowercase(Locale.ROOT)
+        val groupCategoryKey = groupCategory.trim().lowercase(Locale.ROOT)
 
         // Bind the toolbar to the activity
         setSupportActionBar(binding.toolbar)
@@ -107,8 +112,18 @@ class PantryIndividualDetailActivity : AppCompatActivity() {
             pantryRepo.items.collectLatest { allItems ->
                 val today = System.currentTimeMillis()
                 val filtered = allItems.filter { item ->
-                    (item.name ?: "") == groupName &&
-                            (item.category ?: "") == groupCategory &&
+                    // Case-insensitive match for name + category (same normalization as in PantryAdapter)
+                    val keyName = item.name
+                        ?.trim()
+                        ?.lowercase(Locale.ROOT)
+                        .orEmpty()
+                    val keyCategory = item.category
+                        ?.trim()
+                        ?.lowercase(Locale.ROOT)
+                        .orEmpty()
+
+                    keyName == groupNameKey &&
+                            keyCategory == groupCategoryKey &&
                             run {
                                 val expiry = item.expirationDate ?: 0L
                                 expiry == 0L || expiry >= today

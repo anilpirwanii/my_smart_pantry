@@ -9,16 +9,15 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysmartpantry.R
 import com.example.mysmartpantry.data.remote.PantryItem
+import java.util.Locale
 
-class PantryAdapter(private val onItemClicked: (PantryItem) -> Unit) :
-    ListAdapter<PantryItem, PantryAdapter.PantryViewHolder>(PantryComparator()) {
+class PantryAdapter(
+    private val onItemClicked: (PantryItem) -> Unit
+) : ListAdapter<PantryItem, PantryAdapter.PantryViewHolder>(PantryComparator()) {
 
-    // Keep the full list from Firestore here (may contain duplicates)
+    // Full list from Firestore (may contain duplicates)
     private var fullList: List<PantryItem> = emptyList()
 
-
-
-    // list of grouped items based on item name, brand and expiry date >= today or null
     override fun submitList(list: List<PantryItem>?) {
         fullList = list ?: emptyList()
 
@@ -30,21 +29,35 @@ class PantryAdapter(private val onItemClicked: (PantryItem) -> Unit) :
             expiry == 0L || expiry >= today
         }
 
-        // Group by (name, category) only
-        val grouped = activeItems
+        // Group by (name, category) and compute total count in each group
+        // Now case-insensitive for both name and category
+        val groupedForDisplay: List<PantryItem> = activeItems
             .groupBy { item ->
-                Pair(
-                    item.name.orEmpty(),
-                    item.category.orEmpty()
-                )
+                val keyName = item.name
+                    ?.trim()
+                    ?.lowercase(Locale.ROOT)
+                    .orEmpty()
+
+                val keyCategory = item.category
+                    ?.trim()
+                    ?.lowercase(Locale.ROOT)
+                    .orEmpty()
+
+                keyName to keyCategory
             }
             .map { (_, group) ->
-                // display the first item from each group
-                group.first()
+                val representative = group.first()
+
+                // Sum quantities of all items in the group, null treated as 1
+                val totalCount = group.sumOf { it.quantity ?: 1 }
+
+                // Create a new PantryItem with quantity = totalCount.
+                // This way DiffUtil sees changes when the count changes.
+                representative.copy(quantity = totalCount)
             }
 
-        // Show only grouped, non-expired items
-        super.submitList(grouped)
+        // Now the list items themselves reflect the aggregated count.
+        super.submitList(groupedForDisplay)
     }
 
     // adapter creates a new row view for the RecyclerView
@@ -57,42 +70,25 @@ class PantryAdapter(private val onItemClicked: (PantryItem) -> Unit) :
     // adapter fills a row with data for a specific position in the list.
     override fun onBindViewHolder(holder: PantryViewHolder, position: Int) {
         val displayItem = getItem(position)
-        val count = calculateCountFor(displayItem)
-        holder.bind(displayItem, count, onItemClicked)
+        holder.bind(displayItem, onItemClicked)
     }
-
-    // keep count of how many items are in 1 group (name, category and expiry date)
-    private fun calculateCountFor(item: PantryItem): Int {
-        val today = System.currentTimeMillis()
-
-        return fullList
-            .filter { other ->
-                val expiry = other.expirationDate ?: 0L
-                other.name == item.name &&
-                        other.category == item.category &&
-                        (expiry == 0L || expiry >= today)
-            }
-            .sumOf { other ->
-                // handle possible null quantity: treat null as 1
-                other.quantity ?: 1
-            }
-    }
-
 
     // row controller for each item in the recycler view, it knows which views are in the layout and how to fill them
     class PantryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val foodItemView: TextView = itemView.findViewById(R.id.foodItem)
         private val countView: TextView = itemView.findViewById(R.id.tvCount)
 
-        fun bind(item: PantryItem, count: Int, onItemClicked: (PantryItem) -> Unit) {
+        fun bind(item: PantryItem, onItemClicked: (PantryItem) -> Unit) {
             foodItemView.text = item.name
+
+            // quantity is now the *grouped* count prepared in submitList()
+            val count = item.quantity ?: 1
             countView.text = "x$count"
 
             itemView.setOnClickListener {
                 onItemClicked(item)
             }
         }
-
     }
 
     // let RecyclerView update only the rows that need it when you call submitList()
@@ -102,6 +98,8 @@ class PantryAdapter(private val onItemClicked: (PantryItem) -> Unit) :
         }
 
         override fun areContentsTheSame(oldItem: PantryItem, newItem: PantryItem): Boolean {
+            // PantryItem is a data class, so if quantity (the aggregated count)
+            // or any other field is different, this will be false.
             return oldItem == newItem
         }
     }
