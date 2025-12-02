@@ -17,11 +17,11 @@ class EditPantryItemActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEditPantryItemBinding
 
-    // 1. ARCHITECTURE: Use Firestore Repository (From Main File)
+    // Use Firestore Repository (From Main File)
     private val pantryRepo = FirestorePantryRepository()
     private var docId: String? = null
 
-    // 2. UI LOGIC: Calendars for the Date Picker (From Your File)
+    // Calendars for the Date Picker (From Your File)
     private val purchaseCalendar = Calendar.getInstance()
     private val expiryCalendar = Calendar.getInstance()
 
@@ -34,7 +34,7 @@ class EditPantryItemActivity : AppCompatActivity() {
         supportActionBar?.title = "Edit Item"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        // 3. SETUP: Initialize Date Pickers (From Your File)
+        // Initialize Date Pickers (From Your File)
         setupDatePicker(binding.etPurchaseDate, purchaseCalendar, restrictToFuture = false)
         setupDatePicker(binding.etExpiryDate, expiryCalendar, restrictToFuture = true)
 
@@ -208,7 +208,7 @@ class EditPantryItemActivity : AppCompatActivity() {
         calendar: Calendar,
         restrictToFuture: Boolean = false
     ) {
-        editText.focusable = android.view.View.NOT_FOCUSABLE
+//        editText.focusable = android.view.View.NOT_FOCUSABLE
         editText.isClickable = true
         editText.isFocusable = false
 
